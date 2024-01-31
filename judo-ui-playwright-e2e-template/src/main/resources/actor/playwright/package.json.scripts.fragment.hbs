@@ -1,0 +1,6 @@
+"cypress:open": "tsc -p cypress/tsconfig.json --noEmit && cypress open",
+"pretest": "rimraf results/*.xml",
+"test": "npm run type-check && cypress run --browser chrome",
+"cypress:verify": "cypress verify",
+"format": "rome format ./cypress --write",
+"type-check": "tsc -p cypress/tsconfig.json --noEmit"
