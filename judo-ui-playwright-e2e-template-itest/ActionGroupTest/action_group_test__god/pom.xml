@@ -94,20 +94,10 @@
                             <arguments>install</arguments>
                         </configuration>
                     </execution>
-                    <execution>
-                        <id>format code</id>
-                        <goals>
-                            <goal>pnpm</goal>
-                        </goals>
-                        <phase>generate-sources</phase>
-                        <configuration>
-                            <arguments>run format</arguments>
-                        </configuration>
-                    </execution>
                 </executions>
                 <configuration>
                     <installDirectory>${node-install-dir}</installDirectory>
-                    <workingDirectory>${generation-target}</workingDirectory>
+                    <workingDirectory>${generation-target}/playwright</workingDirectory>
                 </configuration>
             </plugin>
         </plugins>

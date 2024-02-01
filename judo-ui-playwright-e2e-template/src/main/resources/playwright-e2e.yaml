@@ -15,7 +15,15 @@ templates:
     pathExpression: "'playwright/package.json'"
     templateName: actor/playwright/package.json.hbs
 
-# playwright/tests
+  - name: actor/playwright/package-lock.json
+    pathExpression: "'playwright/package-lock.json'"
+    templateName: actor/playwright/package-lock.json
+
+  - name: actor/playwright/pnpm-lock.yaml
+    pathExpression: "'playwright/pnpm-lock.yaml'"
+    templateName: actor/playwright/pnpm-lock.yaml
+
+  # playwright/tests
 
   - name: actor/playwright/tests/Init.spec.ts
     pathExpression: "'playwright/tests/Init.spec.ts'"
@@ -31,89 +39,3 @@ templates:
     pathExpression: "'playwright/helpers/ApiHelper.ts'"
     templateName: actor/playwright/helpers/ApiHelper.ts.hbs
 
-
-##cypress/fixtures
-#
-#  - name: actor/cypress/fixtures/example.json
-#    pathExpression: "'cypress/fixtures/example.json'"
-#    templateName: actor/cypress/fixtures/example.json.hbs
-#
-## cypress/support
-#
-#  - name: actor/cypress/support/ApplicationPO.ts.hbs
-#    pathExpression: "'cypress/support/ApplicationPO.ts'"
-#    templateName: actor/cypress/support/ApplicationPO.ts.hbs
-#
-#  - name: actor/cypress/support/commands.ts
-#    pathExpression: "'cypress/support/commands.ts'"
-#    templateName: actor/cypress/support/commands.ts.hbs
-#
-#  - name: actor/cypress/support/e2e.ts
-#    pathExpression: "'cypress/support/e2e.ts'"
-#    templateName: actor/cypress/support/e2e.ts.hbs
-#
-#  - name: actor/cypress/support/Interfaces.ts
-#    pathExpression: "'cypress/support/Interfaces.ts'"
-#    templateName: actor/cypress/support/Interfaces.ts.hbs
-#
-#  - name: actor/cypress/support/ComparisonTypes.ts
-#    pathExpression: "'cypress/support/ComparisonTypes.ts'"
-#    templateName: actor/cypress/support/ComparisonTypes.ts.hbs
-#
-#  - name: actor/cypress/support/HeaderPO.ts
-#    pathExpression: "'cypress/support/HeaderPO.ts'"
-#    templateName: actor/cypress/support/HeaderPO.ts.hbs
-#
-#  - name: actor/cypress/support/PageObjects.ts
-#    factoryExpression: "#getPagesForRouting(#application)"
-#    pathExpression: "'cypress/support/' + #pageName(#self) + '.ts'"
-#    templateName: actor/cypress/support/PageObjects.ts.hbs
-#    templateContext:
-#      - name: page
-#        expression: "#self"
-#
-#
-##  - name: actor/cypress/support/actionFormPO.tsx
-##    factoryExpression: "#getActionFormsForPages(#application)"
-##    pathExpression: "'cypress/support/' + #getPageTypePathWithoutActor(#getActionContainer(#self)) + #getActionFileName(#self) + '.ts'"
-##    templateName: actor/cypress/support/actionFormPO.tsx.hbs
-##    templateContext:
-##      - name: action
-##        expression: "#self"
-##      - name: ownerPage
-##        expression: "#getActionContainer(#self)"
-#
-#  - name: actor/cypress/tsconfig.json
-#    pathExpression: "'cypress/tsconfig.json'"
-#    templateName: actor/cypress/tsconfig.json.hbs
-#
-#  - name: actor/package.json
-#    pathExpression: "'package.json'"
-#    templateName: actor/package.json.hbs
-#
-#  - name: actor/README.md
-#    pathExpression: "'README.md'"
-#    templateName: actor/README.md.hbs
-#
-#  - name: actor/rome.json
-#    pathExpression: "'rome.json'"
-#    templateName: actor/rome.json.hbs
-#
-#  - name: actor/Dockerfile
-#    pathExpression: "'Dockerfile'"
-#    templateName: actor/Dockerfile
-#
-#  - name: actor/gitignore
-#    pathExpression: "'.gitignore'"
-#    templateName: actor/gitignore
-#    copy: true
-#
-#  - name: actor/editorconfig
-#    pathExpression: "'.editorconfig'"
-#    templateName: actor/editorconfig
-#    copy: true
-#
-#  - name: actor/docker-compose.yaml.hbs
-#    pathExpression: "'docker-compose.yaml'"
-#    templateName: actor/docker-compose.yaml.hbs
-#
