@@ -1,23 +1,15 @@
 {
-  "name": "e2e",
+  "name": "{{ testName application }}_e2e",
   "version": "1.0.0",
   "scripts": {
-    {{> actor/package.json.scripts.extra.fragment.hbs }}
-    {{> actor/package.json.scripts.fragment.hbs }}
+    {{> actor/playwright/package.json.scripts.extra.fragment.hbs }}
+    {{> actor/playwright/package.json.scripts.fragment.hbs }}
   },
     "keywords": [],
     "author": "",
     "license": "ISC",
-  "dependencies": {
-    {{> actor/package.json.dependencies.extra.fragment.hbs }}
-    {{> actor/package.json.dependencies.fragment.hbs }}
-  },
   "devDependencies": {
-    {{> actor/package.json.dev-dependencies.extra.fragment.hbs }}
-    {{> actor/package.json.dev-dependencies.fragment.hbs }}
-  },
-  "engines": {
-    "node": ">=16",
-    "pnpm": ">=8"
+    {{> actor/playwright/package.json.dev-dependencies.extra.fragment.hbs }}
+    {{> actor/playwright/package.json.dev-dependencies.fragment.hbs }}
   }
 }

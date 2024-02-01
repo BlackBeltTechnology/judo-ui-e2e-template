@@ -8,7 +8,7 @@
         <version>${revision}</version>
     </parent>
     <artifactId>actiongrouptest-playwright-action_group_test__god</artifactId>
-    <name>JUDO UI PLaywright E2E ITest - ActionGroupTest - God</name>
+    <name>JUDO UI Playwright E2E ITest - ActionGroupTest - God</name>
     <description>ActionGroupTest - God react frontend</description>
 
     <packaging>pom</packaging>
@@ -18,10 +18,7 @@
         <actor-shortname>god</actor-shortname>
         <actor-name>God</actor-name>
         <actor-fq-name>God</actor-fq-name>
-
         <ui-model>${project.parent.basedir}/model/${model-name}-ui.model</ui-model>
-
-        <node-install-dir>${project.parent.parent.parent.basedir}/.nodejs</node-install-dir>
         <generation-target>${basedir}/target</generation-target>
     </properties>
 

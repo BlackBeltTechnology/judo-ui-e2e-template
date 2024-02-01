@@ -3,11 +3,33 @@ templates:
     pathExpression: "'playwright/playwright.config.ts'"
     templateName: actor/playwright/playwright.config.ts.hbs
 
+  - name: actor/playwright/.env
+    pathExpression: "'playwright/.env'"
+    templateName: actor/playwright/env.hbs
+
+  - name: actor/playwright/.gitignore
+    pathExpression: "'playwright/.gitignore'"
+    templateName: actor/playwright/gitignore
+
+  - name: actor/playwright/package.json
+    pathExpression: "'playwright/package.json'"
+    templateName: actor/playwright/package.json.hbs
+
 # playwright/tests
 
   - name: actor/playwright/tests/Init.spec.ts
-    pathExpression: "'playwright/tests/Init.spec.ts.hbs'"
+    pathExpression: "'playwright/tests/Init.spec.ts'"
     templateName: actor/playwright/tests/Init.spec.ts.hbs
+
+# playwright/helpers
+
+  - name: actor/playwright/helpers/TableHelper.ts
+    pathExpression: "'playwright/helpers/TableHelper.ts'"
+    templateName: actor/playwright/helpers/TableHelper.ts.hbs
+
+  - name: actor/playwright/helpers/ApiHelper.ts
+    pathExpression: "'playwright/helpers/ApiHelper.ts'"
+    templateName: actor/playwright/helpers/ApiHelper.ts.hbs
 
 
 ##cypress/fixtures
