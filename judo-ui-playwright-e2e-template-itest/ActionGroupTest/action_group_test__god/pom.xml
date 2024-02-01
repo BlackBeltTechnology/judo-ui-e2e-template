@@ -18,6 +18,8 @@
         <actor-shortname>god</actor-shortname>
         <actor-name>God</actor-name>
         <actor-fq-name>God</actor-fq-name>
+
+        <node-install-dir>${project.parent.parent.parent.basedir}/.nodejs</node-install-dir>
         <ui-model>${project.parent.basedir}/model/${model-name}-ui.model</ui-model>
         <generation-target>${basedir}/target</generation-target>
     </properties>
