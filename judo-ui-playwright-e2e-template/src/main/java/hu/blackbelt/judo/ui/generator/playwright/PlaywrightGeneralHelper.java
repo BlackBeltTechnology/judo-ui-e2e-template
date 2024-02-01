@@ -34,17 +34,21 @@ public class PlaywrightGeneralHelper {
     }
 
     public static String testName(Application application) {
-        return pathName(application.getModelName() + "::" + application.getName());
+        return pathName(application.getModelName() + "::" + rootPathForApp(application));
     }
 
     public static String getActorNameForAppUrl(Application application) {
         return application.getModelName() + "/" + application.getName();
     }
 
+    public static String rootPathForApp(Application app) {
+        return String.join("/", app.getActor().getPackageNameTokens())
+                .concat("/")
+                .concat(app.getActor().getSimpleName());
+    }
+
     public static String getActorFqNameForApiUrl(Application application) {
-        return application.getModelName() + "/" + application.getFQName().replaceAll("\\.", "/")
-                .replaceAll("::", "/")
-                .replaceAll("#", "/");
+        return application.getModelName() + rootPathForApp(application);
     }
 
     public static String upperCase(String name) {
