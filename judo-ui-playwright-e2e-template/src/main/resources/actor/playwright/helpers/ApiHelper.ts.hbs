@@ -1,7 +1,7 @@
 import { Locator, expect, type Page } from '@playwright/test';
 
 export class ApiHelper {
-    regex : RegExp = new RegExp(".*"+ (process.env.APP_URL || 'https://localhost:8181' ) + "/api/{{getActorFqNameForApiUrl application}}" + ".*");
+    regex : RegExp = new RegExp(".*"+ (process.env.APP_URL || 'http://localhost:8181' ) + "/api/{{getActorFqNameForApiUrl application}}" + ".*");
 
     triggerAndWait(page : Page, locator: Locator ) : Promise<any> {
         return Promise.all([page.waitForResponse(this.regex), locator.click()])
