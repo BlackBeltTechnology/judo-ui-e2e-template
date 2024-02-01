@@ -1,0 +1,23 @@
+<project xmlns="http://maven.apache.org/POM/4.0.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+    <parent>
+        <groupId>hu.blackbelt.judo.generator</groupId>
+        <artifactId>judo-ui-playwright-e2e-template-itest</artifactId>
+        <version>${revision}</version>
+    </parent>
+    <artifactId>actiongrouptest-frontend-playwright-tests</artifactId>
+    <version>${revision}</version>
+
+    <name>JUDO UI PLaywright E2E Generator ITest - ActionGroupTest</name>
+
+    <packaging>pom</packaging>
+
+    <properties>
+        <model-name>ActionGroupTest</model-name>
+    </properties>
+
+    <modules>
+        <module>action_group_test__god</module>
+    </modules>
+</project>
