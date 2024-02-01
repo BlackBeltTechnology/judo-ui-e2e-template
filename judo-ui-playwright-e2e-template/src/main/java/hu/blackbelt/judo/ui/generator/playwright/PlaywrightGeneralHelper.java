@@ -42,13 +42,16 @@ public class PlaywrightGeneralHelper {
     }
 
     public static String rootPathForApp(Application app) {
+        if(app.getActor().getPackageNameTokens().size() == 0) {
+            return app.getActor().getSimpleName();
+        }
         return String.join("/", app.getActor().getPackageNameTokens())
                 .concat("/")
                 .concat(app.getActor().getSimpleName());
     }
 
     public static String getActorFqNameForApiUrl(Application application) {
-        return application.getModelName() + rootPathForApp(application);
+        return application.getModelName() + "/" + rootPathForApp(application);
     }
 
     public static String upperCase(String name) {
