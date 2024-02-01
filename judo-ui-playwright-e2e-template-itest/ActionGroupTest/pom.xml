@@ -15,6 +15,7 @@
 
     <properties>
         <model-name>ActionGroupTest</model-name>
+        <node-install-dir>${project.parent.parent.basedir}/.nodejs</node-install-dir>
     </properties>
 
     <modules>
