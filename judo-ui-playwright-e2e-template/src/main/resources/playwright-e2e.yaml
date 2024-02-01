@@ -25,9 +25,9 @@ templates:
 
   # playwright/tests
 
-  - name: actor/playwright/tests/Init.spec.ts
-    pathExpression: "'playwright/tests/Init.spec.ts'"
-    templateName: actor/playwright/tests/Init.spec.ts.hbs
+  - name: actor/playwright/tests/gitkeep
+    pathExpression: "'playwright/tests/.gitkeep'"
+    templateName: actor/playwright/tests/gitkeep
 
 # playwright/helpers
 
