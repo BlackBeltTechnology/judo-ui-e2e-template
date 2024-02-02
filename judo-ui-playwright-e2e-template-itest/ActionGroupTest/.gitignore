@@ -1,0 +1,8 @@
+target/
+!**/src/main/**/target/
+!**/src/test/**/target/
+.idea/
+**/*.iml
+.flattened-pom.xml
+.nodejs
+.DS_Store

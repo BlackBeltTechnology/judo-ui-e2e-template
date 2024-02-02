@@ -1,0 +1,15 @@
+{
+  "name": "{{ testName application }}_e2e",
+  "version": "1.0.0",
+  "scripts": {
+    {{> actor/playwright/package.json.scripts.extra.fragment.hbs }}
+    {{> actor/playwright/package.json.scripts.fragment.hbs }}
+  },
+    "keywords": [],
+    "author": "",
+    "license": "ISC",
+  "devDependencies": {
+    {{> actor/playwright/package.json.dev-dependencies.extra.fragment.hbs }}
+    {{> actor/playwright/package.json.dev-dependencies.fragment.hbs }}
+  }
+}
