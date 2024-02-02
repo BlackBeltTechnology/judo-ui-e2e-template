@@ -23,6 +23,10 @@ templates:
     pathExpression: "'playwright/pnpm-lock.yaml'"
     templateName: actor/playwright/pnpm-lock.yaml
 
+  - name: actor/playwright/README.md
+    pathExpression: "'playwright/README.md'"
+    templateName: actor/playwright/README.md.hbs
+
   # playwright/tests
 
   - name: actor/playwright/tests/gitkeep
