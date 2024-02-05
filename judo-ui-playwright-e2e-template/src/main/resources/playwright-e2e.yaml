@@ -1,0 +1,45 @@
+templates:
+  - name: actor/playwright/playwright.config.ts
+    pathExpression: "'playwright/playwright.config.ts'"
+    templateName: actor/playwright/playwright.config.ts.hbs
+
+  - name: actor/playwright/.env
+    pathExpression: "'playwright/.env'"
+    templateName: actor/playwright/env.hbs
+
+  - name: actor/playwright/.gitignore
+    pathExpression: "'playwright/.gitignore'"
+    templateName: actor/playwright/gitignore
+
+  - name: actor/playwright/package.json
+    pathExpression: "'playwright/package.json'"
+    templateName: actor/playwright/package.json.hbs
+
+  - name: actor/playwright/package-lock.json
+    pathExpression: "'playwright/package-lock.json'"
+    templateName: actor/playwright/package-lock.json
+
+  - name: actor/playwright/pnpm-lock.yaml
+    pathExpression: "'playwright/pnpm-lock.yaml'"
+    templateName: actor/playwright/pnpm-lock.yaml
+
+  - name: actor/playwright/README.md
+    pathExpression: "'playwright/README.md'"
+    templateName: actor/playwright/README.md.hbs
+
+  # playwright/tests
+
+  - name: actor/playwright/tests/gitkeep
+    pathExpression: "'playwright/tests/.gitkeep'"
+    templateName: actor/playwright/tests/gitkeep
+
+# playwright/helpers
+
+  - name: actor/playwright/helpers/TableHelper.ts
+    pathExpression: "'playwright/helpers/TableHelper.ts'"
+    templateName: actor/playwright/helpers/TableHelper.ts.hbs
+
+  - name: actor/playwright/helpers/ApiHelper.ts
+    pathExpression: "'playwright/helpers/ApiHelper.ts'"
+    templateName: actor/playwright/helpers/ApiHelper.ts.hbs
+
