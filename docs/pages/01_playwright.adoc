@@ -56,12 +56,12 @@ This generator brings templates to the `judo-ui-generator-maven-plugin`.
         <dependency>
             <groupId>hu.blackbelt.judo.generator</groupId>
             <artifactId>judo-ui-typescript-rest-commons</artifactId>
-            <version>${judo-ui-typescript-rest-version}</version> <!-- Provide valid value -->
+            <version>${judo-ui-typescript-rest-template-version}</version> <!-- Provide valid value -->
         </dependency>
         <dependency>
             <groupId>hu.blackbelt.judo.generator</groupId>
             <artifactId>judo-ui-react</artifactId>
-            <version>${judo-ui-react-version}</version> <!-- Provide valid value -->
+            <version>${judo-ui-react-template-version}</version> <!-- Provide valid value -->
         </dependency>
         <dependency>
             <groupId>hu.blackbelt.judo.generator</groupId>
