@@ -65,12 +65,12 @@
                     <dependency>
                         <groupId>hu.blackbelt.judo.generator</groupId>
                         <artifactId>judo-ui-typescript-rest-commons</artifactId>
-                        <version>${judo-ui-typescript-rest-version}</version>
+                        <version>${judo-ui-typescript-rest-template-version}</version>
                     </dependency>
                     <dependency>
                         <groupId>hu.blackbelt.judo.generator</groupId>
                         <artifactId>judo-ui-react</artifactId>
-                        <version>${judo-ui-react-version}</version>
+                        <version>${judo-ui-react-template-version}</version>
                     </dependency>
                     <dependency>
                         <groupId>hu.blackbelt.judo.generator</groupId>
