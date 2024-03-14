@@ -48,7 +48,7 @@
         <judo-meta-ui-version>1.1.0.20240301_184656_ee0f3e33_develop</judo-meta-ui-version>
         <judo-generator-commons-version>1.0.0.20231009_184136_321053b3_develop</judo-generator-commons-version>
         <judo-ui-typescript-rest-template-version>1.0.0.20240308_132421_e4201772_develop</judo-ui-typescript-rest-template-version>
-        <judo-ui-react-template-version>1.0.0.20240312_155713_12dd0fb1_develop</judo-ui-react-template-version>
+        <judo-ui-react-template-version>1.0.0.20240313_134501_61492daf_develop</judo-ui-react-template-version>
 
         <surefire-version>3.0.0-M7</surefire-version>
         <!--suppress UnresolvedMavenProperty -->
