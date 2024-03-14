@@ -55,7 +55,7 @@
         <logback-test-config>${maven.multiModuleProjectDirectory}/logback-test.xml</logback-test-config>
 
         <!-- Code Quality-->
-        <sonar-maven-plugin-version>3.9.1.2184</sonar-maven-plugin-version>
+        <sonar-maven-plugin-version>3.11.0.3922</sonar-maven-plugin-version>
         <project.reporting.outputEncoding>UTF-8</project.reporting.outputEncoding>
         <sonar.java.coveragePlugin>jacoco</sonar.java.coveragePlugin>
         <sonar.language>java</sonar.language>
