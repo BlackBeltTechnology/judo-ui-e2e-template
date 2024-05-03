@@ -36,7 +36,7 @@
 
         <slf4j-version>1.7.36</slf4j-version>
         <log4j.configuration>log4j.properties</log4j.configuration>
-        <surefire-version>3.0.0-M5</surefire-version>
+        <surefire-version>3.2.5</surefire-version>
         <ecore-xmi-version>2.2.3</ecore-xmi-version>
         <spring-expression-version>5.0.0.RELEASE</spring-expression-version>
         <lombok-version>1.18.22</lombok-version>
