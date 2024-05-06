@@ -10,7 +10,7 @@ export class TableHelper {
     }
 
     getCell(locator: Locator, cellName: string) {
-        return locator.locator(` > div[data-field="${cellName}"] div`);
+        return locator.locator(` > div[data-field="${cellName}"]`);
     }
 
     getSortButton(page: Page, cellName: string) {
