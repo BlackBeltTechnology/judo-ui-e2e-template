@@ -15,10 +15,6 @@ templates:
     pathExpression: "'playwright/package.json'"
     templateName: actor/playwright/package.json.hbs
 
-  - name: actor/playwright/package-lock.json
-    pathExpression: "'playwright/package-lock.json'"
-    templateName: actor/playwright/package-lock.json
-
   - name: actor/playwright/pnpm-lock.yaml
     pathExpression: "'playwright/pnpm-lock.yaml'"
     templateName: actor/playwright/pnpm-lock.yaml
