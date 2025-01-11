@@ -44,10 +44,10 @@
         <node-version>18.14.2</node-version>
         <pnpm-version>8.3.1</pnpm-version>
 
-        <judo-meta-ui-version>1.1.0.20241220_131906_227ff815_develop</judo-meta-ui-version>
+        <judo-meta-ui-version>1.1.0.20250110_213146_005cb766_develop</judo-meta-ui-version>
         <judo-generator-commons-version>1.0.0.20241127_150150_30b65e30_develop</judo-generator-commons-version>
-        <judo-ui-typescript-rest-template-version>1.0.0.20241221_041442_29254714_develop</judo-ui-typescript-rest-template-version>
-        <judo-ui-react-template-version>1.0.0.20250110_002027_ce02a39d_develop</judo-ui-react-template-version>
+        <judo-ui-typescript-rest-template-version>1.0.0.20250111_040656_655833f3_develop</judo-ui-typescript-rest-template-version>
+        <judo-ui-react-template-version>1.0.0.20250111_040704_61047d2f_develop</judo-ui-react-template-version>
 
         <surefire-version>3.5.1</surefire-version>
         <!--suppress UnresolvedMavenProperty -->
