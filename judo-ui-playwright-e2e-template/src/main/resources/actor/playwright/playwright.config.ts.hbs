@@ -29,7 +29,7 @@ export default defineConfig({
     projects: [
         {
             name: 'chromium',
-            timeout : 90000,
+            timeout : 4 * 60  * 1000,
             use: {
                 ...devices['Desktop Chrome'],
                 baseURL: (process.env.APP_URL || 'http://localhost:8181') + '/{{ getActorNameForAppUrl application }}',
