@@ -248,10 +248,10 @@ export async function submitSingleRelationElementCreate(page: Page, locator: Pag
      await apiHelper.triggerAndWaitWithRegex(page, page.getByRole('button', { name: '󰄬 Ok' }), /.*~validate$/);
 }
 
-export async function attachOnSingelRelationElement(page: Page, locator: Page | Locator, name: ElementNameType, value: string, update: boolean = false, onSettedElement: boolean = false) {
+export async function attachOnSingelRelationElement(page: Page, locator: Page | Locator, name: ElementNameType, attributeName: ElementNameType, value: string, update: boolean = false, onSettedElement: boolean = false) {
         await openSingleRelationSelector(page, locator, name, onSettedElement);
         await openAddAndApplyFilters(page, apiHelper, [
-            { attributeName: name, startOption: 'Like', option: 'Like', value: value, type: 'text' },
+            { attributeName: attributeName, startOption: 'Like', option: 'Like', value: value, type: 'text' },
         ]);
         await page.getByRole('gridcell', { name: value }).click();
         await page.getByRole('button', { name: '󱫄 Set' }).click();
