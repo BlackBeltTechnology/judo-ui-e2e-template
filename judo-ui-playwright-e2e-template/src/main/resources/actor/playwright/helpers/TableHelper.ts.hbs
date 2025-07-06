@@ -13,6 +13,10 @@ export class TableHelper {
         return locator.locator(` > div[data-field="${cellName}"]`);
     }
 
+    getCellInput(locator: Locator, cellName: string) {
+        return locator.locator(` > div[data-field="${cellName}"] div input`);
+    }
+
     getSortButton(page: Page | Locator, cellName: string) {
         return this.getRow(page, 0).locator(` > div[data-field="${cellName}"] button[aria-label="Sort"]`);
     }
