@@ -1,0 +1,11 @@
+
+
+{{# each application.pageContainers as |pageContainer| }}
+
+export {{ containerName pageContainer}} = {
+    {{# each (collectVisualElements pageContainer) as |visualElement| }}
+        {{visualElementName visualElement}}: '{{ getXMIID visualElement}}',
+    {{/each}}
+};
+
+{{/each}}
