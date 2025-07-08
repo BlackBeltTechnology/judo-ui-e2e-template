@@ -2,7 +2,7 @@
 
 {{# each application.pageContainers as |pageContainer| }}
 
-export {{ containerName pageContainer}} = {
+export const {{ containerName pageContainer}} = {
     {{# each (collectVisualElements pageContainer) as |visualElement| }}
         {{visualElementName visualElement}}: '{{ getXMIID visualElement}}',
     {{/each}}
