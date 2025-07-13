@@ -1,11 +1,5 @@
 
-
-{{# each application.pageContainers as |pageContainer| }}
-
-export const {{ containerName pageContainer}} = {
-    {{# each (collectVisualElements pageContainer) as |visualElement| }}
-        {{visualElementName visualElement}}: '{{ getXMIID visualElement}}',
-    {{/each}}
-};
+{{# each (sortedPageContainers application) as |pageContainer| }}
+{{{getTsObjectExport pageContainer}}}
 
 {{/each}}
