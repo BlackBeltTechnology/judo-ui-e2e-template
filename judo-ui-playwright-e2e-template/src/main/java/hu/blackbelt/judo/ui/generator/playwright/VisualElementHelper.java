@@ -83,14 +83,14 @@ public class VisualElementHelper {
                 .collect(Collectors.joining());
     }
 
-    public static String visualElementName(VisualElement element) {
+    public static String visualElementName(VisualElement element, boolean expandedName) {
         String[] parts = element.getName().split(NAME_SPLITTER);
 
         if (parts.length == 0) return "";
 
         String result;
-        if (element instanceof Filter) {
-            result = stream(parts, Math.max(0, parts.length - 2), parts.length)
+        if (expandedName && parts.length > 1) {
+            result = stream(parts)
                     .map(StringUtils::capitalize)
                     .collect(Collectors.joining());
         } else {
@@ -194,9 +194,16 @@ public class VisualElementHelper {
     private static String generateTsChildren(VisualElementNode node, String indent) {
         StringBuilder sb = new StringBuilder();
 
+        Set<String> duplicateNames = duplicatedNames(node);
+
         for (VisualElementNode child : node.getChildren()) {
             VisualElement ve = child.getElement();
-            String name = visualElementName(ve);
+
+            String name = visualElementName(ve, false);
+            if(duplicateNames.contains(name) ) {
+                name = visualElementName(ve, true);
+            }
+
             String id = getXMIID(ve);
             String label = ve.getLabel() != null ? ve.getLabel().replace("\"", "\\\"") : "";
             boolean isLeaf = child.getChildren().isEmpty();
@@ -221,6 +228,16 @@ public class VisualElementHelper {
         }
         return sb.toString();
     }
+
+    private static Set<String> duplicatedNames(VisualElementNode node) {
+        Set<String> names = new HashSet<>();
+        Set<String> duplicateNames = node.getChildren().stream()
+                .map(child -> visualElementName(child.getElement(), false))
+                .filter(name -> !names.add(name))
+                .collect(Collectors.toSet());
+        return duplicateNames;
+    }
+
 
     public static List<PageContainer> sortedPageContainers(Application application) {
         return application.getPageContainers().stream()
