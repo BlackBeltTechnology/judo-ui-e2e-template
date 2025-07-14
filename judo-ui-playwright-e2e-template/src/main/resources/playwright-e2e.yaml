@@ -39,7 +39,11 @@ templates:
     pathExpression: "'playwright/helpers/ApiHelper.ts'"
     templateName: actor/playwright/helpers/ApiHelper.ts.hbs
 
-  - name: actor/playwright/helpers/ApiHelper.ts
+  - name: actor/playwright/helpers//ApiHelper.ts
     pathExpression: "'playwright/helpers/utils.ts'"
     templateName: actor/playwright/helpers/utils.ts.hbs
+
+  - name: actor/playwright/helpers/visualElementIds/VisualElementIds.hbs
+    pathExpression: "'playwright/helpers/visualElementIds/VisualElementIds.ts'"
+    templateName: actor/playwright/helpers/visualElementIds/VisualElementIds.hbs
 
