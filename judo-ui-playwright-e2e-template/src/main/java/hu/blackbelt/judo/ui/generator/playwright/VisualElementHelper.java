@@ -31,6 +31,7 @@ import java.util.*;
 import java.util.function.Predicate;
 import java.util.stream.Collectors;
 
+import static hu.blackbelt.judo.generator.commons.StringHelper.firstToLowerCase;
 import static java.util.Arrays.stream;
 
 @Log
@@ -83,30 +84,19 @@ public class VisualElementHelper {
     }
 
     public static String visualElementName(VisualElement element) {
-        String fullName = element.getName();
-        String[] splitted = fullName.split(NAME_SPLITTER);
+        String[] parts = element.getName().split(NAME_SPLITTER);
 
-        if (splitted.length == 0) {
-            return "";
+        if (parts.length == 0) return "";
+
+        String result;
+        if (element instanceof Filter) {
+            result = stream(parts, Math.max(0, parts.length - 2), parts.length)
+                    .map(StringUtils::capitalize)
+                    .collect(Collectors.joining());
+        } else {
+            result = StringUtils.capitalize(parts[parts.length - 1]);
         }
-
-        String last = splitted[splitted.length - 1];
-        return last.substring(0, 1).toLowerCase() + last.substring(1);
-    }
-
-    private static List<VisualElementNode> buildFilteredVisualElementTree(VisualElement element, Predicate<VisualElement> condition) {
-        if (element == null) {
-            return Collections.emptyList();
-        }
-
-        if (!condition.test(element)) {
-            return collectChildNodes(element, condition);
-        }
-
-        VisualElementNode currentNode = new VisualElementNode(element);
-        currentNode.addChildren(collectChildNodes(element, condition));
-
-        return Collections.singletonList(currentNode);
+        return firstToLowerCase(result);
     }
 
     private static List<VisualElementNode> collectChildNodes(VisualElement element, Predicate<VisualElement> condition) {
@@ -153,6 +143,21 @@ public class VisualElementHelper {
                 collector.addAll(buildFilteredVisualElementTree(ve, condition));
             }
         }
+    }
+
+    private static List<VisualElementNode> buildFilteredVisualElementTree(VisualElement element, Predicate<VisualElement> condition) {
+        if (element == null) {
+            return Collections.emptyList();
+        }
+
+        if (!condition.test(element)) {
+            return collectChildNodes(element, condition);
+        }
+
+        VisualElementNode currentNode = new VisualElementNode(element);
+        currentNode.addChildren(collectChildNodes(element, condition));
+
+        return Collections.singletonList(currentNode);
     }
 
     public static String getTsObjectExport(PageContainer element) {
