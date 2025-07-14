@@ -83,20 +83,15 @@ public class VisualElementHelper {
     }
 
     public static String visualElementName(VisualElement element) {
-        PageContainer pageContainer = element.getPageContainer();
         String fullName = element.getName();
-        if (pageContainer != null) {
-            String containerName = pageContainer.getName();
-            if (containerName != null && !containerName.isEmpty() && fullName.startsWith(containerName)) {
-                fullName = fullName.substring(containerName.length());
-            }
-        }
         String[] splitted = fullName.split(NAME_SPLITTER);
-        // This is a placeholder for the actual firstToLowerCase logic
-        String joined = stream(splitted)
-                .map(StringUtils::capitalize)
-                .collect(Collectors.joining());
-        return joined.substring(0, 1).toLowerCase() + joined.substring(1);
+
+        if (splitted.length == 0) {
+            return "";
+        }
+
+        String last = splitted[splitted.length - 1];
+        return last.substring(0, 1).toLowerCase() + last.substring(1);
     }
 
     private static List<VisualElementNode> buildFilteredVisualElementTree(VisualElement element, Predicate<VisualElement> condition) {
