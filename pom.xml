@@ -44,9 +44,9 @@
         <node-version>18.14.2</node-version>
         <pnpm-version>8.3.1</pnpm-version>
 
-        <judo-meta-ui-version>1.1.0.20250820_074859_cf755111_develop</judo-meta-ui-version>
+        <judo-meta-ui-version>1.1.0.20250903_231045_7624c6e3_develop</judo-meta-ui-version>
         <judo-generator-commons-version>1.0.0.20250605_191430_179b355a_develop</judo-generator-commons-version>
-        <judo-ui-typescript-rest-template-version>1.0.0.20250820_075202_11550537_develop</judo-ui-typescript-rest-template-version>
+        <judo-ui-typescript-rest-template-version>1.0.0.20250903_232314_f21f9f54_develop</judo-ui-typescript-rest-template-version>
         <judo-ui-react-template-version>1.0.0.20250820_075353_cb9d2023_develop</judo-ui-react-template-version>
 
         <surefire-version>3.5.1</surefire-version>
