@@ -106,8 +106,8 @@ public class VisualElementHelper {
             for (VisualElement child : container.getChildren()) {
                 children.addAll(buildFilteredVisualElementTree(child, condition));
             }
-            if (container.getActionButtonGroup() != null) {
-                children.addAll(buildFilteredVisualElementTree(container.getActionButtonGroup(), condition));
+            for (ButtonGroup abg: container.getActionButtonGroups()) {
+                children.addAll(buildFilteredVisualElementTree(abg, condition));
             }
         }
 
