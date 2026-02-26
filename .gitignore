@@ -5,3 +5,7 @@ target/
 **/*.iml
 .flattened-pom.xml
 .nodejs
+.claude
+.gemini
+.opencode
+.agent
