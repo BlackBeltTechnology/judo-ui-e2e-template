@@ -28,7 +28,6 @@ import org.eclipse.emf.ecore.xmi.XMIResource;
 import org.springframework.util.StringUtils;
 
 import java.util.*;
-import java.util.function.Predicate;
 import java.util.stream.Collectors;
 
 import static hu.blackbelt.judo.generator.commons.StringHelper.firstToLowerCase;
@@ -40,18 +39,25 @@ public class VisualElementHelper {
     public static final String NAME_SPLITTER = "::";
 
     /**
-     * Represents a node in the VisualElement hierarchy, preserving the filtered tree structure.
+     * Represents a node in the VisualElement hierarchy, preserving the tree structure.
      * The 'element' in this node is guaranteed to be non-null.
      */
     public static class VisualElementNode {
         private final VisualElement element;
         private final List<VisualElementNode> children = new ArrayList<>();
+        private String category;
+        private boolean tabElement;
 
         public VisualElementNode(VisualElement element) {
+            this(element, null);
+        }
+
+        public VisualElementNode(VisualElement element, String category) {
             if (element == null) {
                 throw new IllegalArgumentException("VisualElement cannot be null.");
             }
             this.element = element;
+            this.category = category;
         }
 
         public void addChild(VisualElementNode child) {
@@ -68,6 +74,22 @@ public class VisualElementHelper {
 
         public List<VisualElementNode> getChildren() {
             return children;
+        }
+
+        public String getCategory() {
+            return category;
+        }
+
+        public void setCategory(String category) {
+            this.category = category;
+        }
+
+        public boolean isTabElement() {
+            return tabElement;
+        }
+
+        public void setTabElement(boolean tabElement) {
+            this.tabElement = tabElement;
         }
 
         @Override
@@ -99,72 +121,79 @@ public class VisualElementHelper {
         return firstToLowerCase(result);
     }
 
-    private static List<VisualElementNode> collectChildNodes(VisualElement element, Predicate<VisualElement> condition) {
+    private static List<VisualElementNode> collectChildNodes(VisualElement element) {
         List<VisualElementNode> children = new ArrayList<>();
 
         if (element instanceof Container container) {
             for (VisualElement child : container.getChildren()) {
-                children.addAll(buildFilteredVisualElementTree(child, condition));
+                children.addAll(buildVisualElementTree(child, null));
             }
-            for (ButtonGroup abg: container.getActionButtonGroups()) {
-                children.addAll(buildFilteredVisualElementTree(abg, condition));
+            for (ButtonGroup abg : container.getActionButtonGroups()) {
+                for (Button button : abg.getButtons()) {
+                    children.addAll(buildVisualElementTree(button, "actions"));
+                }
             }
         }
 
         if (element instanceof TabController tabController) {
             for (Tab tab : tabController.getTabs()) {
-                children.addAll(buildFilteredVisualElementTree(tab.getElement(), condition));
+                VisualElement tabElement = tab.getElement();
+                if (tabElement != null) {
+                    List<VisualElementNode> nodes = buildVisualElementTree(tabElement, null);
+                    for (VisualElementNode node : nodes) {
+                        node.setTabElement(true);
+                    }
+                    children.addAll(nodes);
+                }
             }
         }
 
         if (element instanceof ButtonGroup bg) {
             for (Button button : bg.getButtons()) {
-                children.addAll(buildFilteredVisualElementTree(button, condition));
+                children.addAll(buildVisualElementTree(button, null));
             }
         }
 
         if (element instanceof Table table) {
-            handleChildTraversal(table.getColumns(), children, condition);
-            handleChildTraversal(table.getFilters(), children, condition);
+            handleChildTraversal(table.getColumns(), children, "columns");
+            handleChildTraversal(table.getFilters(), children, "filters");
             if (table.getTableActionButtonGroup() != null) {
-                children.addAll(buildFilteredVisualElementTree(table.getTableActionButtonGroup(), condition));
+                for (Button button : table.getTableActionButtonGroup().getButtons()) {
+                    children.addAll(buildVisualElementTree(button, "toolbarActions"));
+                }
             }
             if (table.getRowActionButtonGroup() != null) {
-                children.addAll(buildFilteredVisualElementTree(table.getRowActionButtonGroup(), condition));
+                for (Button button : table.getRowActionButtonGroup().getButtons()) {
+                    children.addAll(buildVisualElementTree(button, "rowActions"));
+                }
             }
         }
 
         return children;
     }
 
-    private static void handleChildTraversal(Collection<? extends VisualElement> elements, List<VisualElementNode> collector, Predicate<VisualElement> condition) {
+    private static void handleChildTraversal(Collection<? extends VisualElement> elements, List<VisualElementNode> collector, String category) {
         if (elements != null) {
             for (VisualElement ve : elements) {
-                collector.addAll(buildFilteredVisualElementTree(ve, condition));
+                collector.addAll(buildVisualElementTree(ve, category));
             }
         }
     }
 
-    private static List<VisualElementNode> buildFilteredVisualElementTree(VisualElement element, Predicate<VisualElement> condition) {
+    private static List<VisualElementNode> buildVisualElementTree(VisualElement element, String category) {
         if (element == null) {
             return Collections.emptyList();
         }
 
-        if (!condition.test(element)) {
-            return collectChildNodes(element, condition);
-        }
-
-        VisualElementNode currentNode = new VisualElementNode(element);
-        currentNode.addChildren(collectChildNodes(element, condition));
+        VisualElementNode currentNode = new VisualElementNode(element, category);
+        currentNode.addChildren(collectChildNodes(element));
 
         return Collections.singletonList(currentNode);
     }
 
     public static String getTsObjectExport(PageContainer element) {
         VisualElementNode rootNode = new VisualElementNode(element);
-
-        Predicate<VisualElement> condition = (v) -> !(v instanceof Flex);
-        rootNode.addChildren(collectChildNodes(element, condition));
+        rootNode.addChildren(collectChildNodes(element));
 
         return toTsObjectExport(rootNode);
     }
@@ -194,48 +223,107 @@ public class VisualElementHelper {
     private static String generateTsChildren(VisualElementNode node, String indent) {
         StringBuilder sb = new StringBuilder();
 
-        Set<String> duplicateNames = duplicatedNames(node);
+        // Partition children into untagged and categorized
+        List<VisualElementNode> untagged = new ArrayList<>();
+        Map<String, List<VisualElementNode>> categorized = new LinkedHashMap<>();
 
         for (VisualElementNode child : node.getChildren()) {
-            VisualElement ve = child.getElement();
-
-            String name = visualElementName(ve, false);
-            if(duplicateNames.contains(name) ) {
-                name = visualElementName(ve, true);
-            }
-
-            String id = getXMIID(ve);
-            String label = ve.getLabel() != null ? ve.getLabel().replace("\"", "\\\"") : "";
-            boolean isLeaf = child.getChildren().isEmpty();
-
-            sb.append(indent).append(name).append(": {\n");
-
-            if (isLeaf) {
-                sb.append(indent).append("  id: \"").append(id).append("\",\n");
-                sb.append(indent).append("  label: \"").append(label).append("\"\n");
+            if (child.getCategory() == null) {
+                untagged.add(child);
             } else {
-
-                sb.append(indent).append("  _id: \"").append(id).append("\",\n");
-                sb.append(indent).append("  _label: \"").append(label).append("\",\n");
-                String nestedContent = generateTsChildren(child, indent + "  ");
-                // Remove trailing comma from the nested content before appending.
-                if (nestedContent.endsWith(",\n")) {
-                    nestedContent = nestedContent.substring(0, nestedContent.length() - 2) + "\n";
-                }
-                sb.append(nestedContent);
+                categorized.computeIfAbsent(child.getCategory(), k -> new ArrayList<>()).add(child);
             }
+        }
+
+        // Render untagged children (same as original behavior)
+        Set<String> untaggedDuplicates = duplicatedNamesInList(untagged);
+        for (VisualElementNode child : untagged) {
+            sb.append(renderChildNode(child, untaggedDuplicates, indent));
+        }
+
+        // Render categorized groups as wrapper sub-objects
+        for (Map.Entry<String, List<VisualElementNode>> entry : categorized.entrySet()) {
+            List<VisualElementNode> group = entry.getValue();
+            if (group.isEmpty()) {
+                continue;
+            }
+
+            String categoryName = entry.getKey();
+            sb.append(indent).append(categoryName).append(": {\n");
+
+            Set<String> groupDuplicates = duplicatedNamesInList(group);
+            StringBuilder groupContent = new StringBuilder();
+            for (VisualElementNode child : group) {
+                groupContent.append(renderChildNode(child, groupDuplicates, indent + "  "));
+            }
+            String groupStr = groupContent.toString();
+            if (groupStr.endsWith(",\n")) {
+                groupStr = groupStr.substring(0, groupStr.length() - 2) + "\n";
+            }
+            sb.append(groupStr);
             sb.append(indent).append("},\n");
         }
+
         return sb.toString();
     }
 
-    private static Set<String> duplicatedNames(VisualElementNode node) {
+    private static String renderChildNode(VisualElementNode child, Set<String> duplicateNames, String indent) {
+        StringBuilder sb = new StringBuilder();
+        VisualElement ve = child.getElement();
+
+        String name = visualElementName(ve, false);
+        if (duplicateNames.contains(name)) {
+            name = visualElementName(ve, true);
+        }
+
+        String id = getXMIID(ve);
+        String label = ve.getLabel() != null ? ve.getLabel().replace("\"", "\\\"") : "";
+        boolean isLeaf = child.getChildren().isEmpty();
+
+        sb.append(indent).append(name).append(": {\n");
+
+        if (isLeaf) {
+            sb.append(indent).append("  id: \"").append(id).append("\",\n");
+            if (ve instanceof BinaryTypeInput) {
+                sb.append(indent).append("  label: \"").append(label).append("\",\n");
+                sb.append(indent).append("  download: \"").append(id).append("-download\",\n");
+                sb.append(indent).append("  upload: \"").append(id).append("-upload\",\n");
+                sb.append(indent).append("  view: \"").append(id).append("-view\",\n");
+                sb.append(indent).append("  remove: \"").append(id).append("-remove\"\n");
+            } else if (ve instanceof Filter) {
+                sb.append(indent).append("  label: \"").append(label).append("\",\n");
+                sb.append(indent).append("  dialogTitle: \"").append(id).append("-dialog-title\",\n");
+                sb.append(indent).append("  actionCancel: \"").append(id).append("-action-cancel\",\n");
+                sb.append(indent).append("  actionClearAll: \"").append(id).append("-action-clear-all\",\n");
+                sb.append(indent).append("  actionApply: \"").append(id).append("-action-apply\",\n");
+                sb.append(indent).append("  close: \"").append(id).append("-close\"\n");
+            } else {
+                sb.append(indent).append("  label: \"").append(label).append("\"\n");
+            }
+        } else {
+            sb.append(indent).append("  _id: \"").append(id).append("\",\n");
+            sb.append(indent).append("  _label: \"").append(label).append("\",\n");
+            if (child.isTabElement()) {
+                sb.append(indent).append("  tab: \"").append(id).append("-tab\",\n");
+            }
+            String nestedContent = generateTsChildren(child, indent + "  ");
+            // Remove trailing comma from the nested content before appending.
+            if (nestedContent.endsWith(",\n")) {
+                nestedContent = nestedContent.substring(0, nestedContent.length() - 2) + "\n";
+            }
+            sb.append(nestedContent);
+        }
+        sb.append(indent).append("},\n");
+
+        return sb.toString();
+    }
+
+    private static Set<String> duplicatedNamesInList(List<VisualElementNode> nodes) {
         Set<String> names = new HashSet<>();
-        Set<String> duplicateNames = node.getChildren().stream()
+        return nodes.stream()
                 .map(child -> visualElementName(child.getElement(), false))
                 .filter(name -> !names.add(name))
                 .collect(Collectors.toSet());
-        return duplicateNames;
     }
 
 
