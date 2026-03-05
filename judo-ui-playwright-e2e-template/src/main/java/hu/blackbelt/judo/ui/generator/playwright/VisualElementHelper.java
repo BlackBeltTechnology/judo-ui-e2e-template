@@ -28,7 +28,6 @@ import org.eclipse.emf.ecore.xmi.XMIResource;
 import org.springframework.util.StringUtils;
 
 import java.util.*;
-import java.util.function.Predicate;
 import java.util.stream.Collectors;
 
 import static hu.blackbelt.judo.generator.commons.StringHelper.firstToLowerCase;
@@ -40,7 +39,7 @@ public class VisualElementHelper {
     public static final String NAME_SPLITTER = "::";
 
     /**
-     * Represents a node in the VisualElement hierarchy, preserving the filtered tree structure.
+     * Represents a node in the VisualElement hierarchy, preserving the tree structure.
      * The 'element' in this node is guaranteed to be non-null.
      */
     public static class VisualElementNode {
@@ -122,16 +121,16 @@ public class VisualElementHelper {
         return firstToLowerCase(result);
     }
 
-    private static List<VisualElementNode> collectChildNodes(VisualElement element, Predicate<VisualElement> condition) {
+    private static List<VisualElementNode> collectChildNodes(VisualElement element) {
         List<VisualElementNode> children = new ArrayList<>();
 
         if (element instanceof Container container) {
             for (VisualElement child : container.getChildren()) {
-                children.addAll(buildFilteredVisualElementTree(child, condition, null));
+                children.addAll(buildVisualElementTree(child, null));
             }
             for (ButtonGroup abg : container.getActionButtonGroups()) {
                 for (Button button : abg.getButtons()) {
-                    children.addAll(buildFilteredVisualElementTree(button, condition, "actions"));
+                    children.addAll(buildVisualElementTree(button, "actions"));
                 }
             }
         }
@@ -140,7 +139,7 @@ public class VisualElementHelper {
             for (Tab tab : tabController.getTabs()) {
                 VisualElement tabElement = tab.getElement();
                 if (tabElement != null) {
-                    List<VisualElementNode> nodes = buildFilteredVisualElementTree(tabElement, condition, null);
+                    List<VisualElementNode> nodes = buildVisualElementTree(tabElement, null);
                     for (VisualElementNode node : nodes) {
                         node.setTabElement(true);
                     }
@@ -151,21 +150,21 @@ public class VisualElementHelper {
 
         if (element instanceof ButtonGroup bg) {
             for (Button button : bg.getButtons()) {
-                children.addAll(buildFilteredVisualElementTree(button, condition, null));
+                children.addAll(buildVisualElementTree(button, null));
             }
         }
 
         if (element instanceof Table table) {
-            handleChildTraversal(table.getColumns(), children, condition, "columns");
-            handleChildTraversal(table.getFilters(), children, condition, "filters");
+            handleChildTraversal(table.getColumns(), children, "columns");
+            handleChildTraversal(table.getFilters(), children, "filters");
             if (table.getTableActionButtonGroup() != null) {
                 for (Button button : table.getTableActionButtonGroup().getButtons()) {
-                    children.addAll(buildFilteredVisualElementTree(button, condition, "toolbarActions"));
+                    children.addAll(buildVisualElementTree(button, "toolbarActions"));
                 }
             }
             if (table.getRowActionButtonGroup() != null) {
                 for (Button button : table.getRowActionButtonGroup().getButtons()) {
-                    children.addAll(buildFilteredVisualElementTree(button, condition, "rowActions"));
+                    children.addAll(buildVisualElementTree(button, "rowActions"));
                 }
             }
         }
@@ -173,42 +172,28 @@ public class VisualElementHelper {
         return children;
     }
 
-    private static void handleChildTraversal(Collection<? extends VisualElement> elements, List<VisualElementNode> collector, Predicate<VisualElement> condition, String category) {
+    private static void handleChildTraversal(Collection<? extends VisualElement> elements, List<VisualElementNode> collector, String category) {
         if (elements != null) {
             for (VisualElement ve : elements) {
-                collector.addAll(buildFilteredVisualElementTree(ve, condition, category));
+                collector.addAll(buildVisualElementTree(ve, category));
             }
         }
     }
 
-    private static List<VisualElementNode> buildFilteredVisualElementTree(VisualElement element, Predicate<VisualElement> condition, String category) {
+    private static List<VisualElementNode> buildVisualElementTree(VisualElement element, String category) {
         if (element == null) {
             return Collections.emptyList();
         }
 
-        if (!condition.test(element)) {
-            List<VisualElementNode> bubbledChildren = collectChildNodes(element, condition);
-            if (category != null) {
-                for (VisualElementNode child : bubbledChildren) {
-                    if (child.getCategory() == null) {
-                        child.setCategory(category);
-                    }
-                }
-            }
-            return bubbledChildren;
-        }
-
         VisualElementNode currentNode = new VisualElementNode(element, category);
-        currentNode.addChildren(collectChildNodes(element, condition));
+        currentNode.addChildren(collectChildNodes(element));
 
         return Collections.singletonList(currentNode);
     }
 
     public static String getTsObjectExport(PageContainer element) {
         VisualElementNode rootNode = new VisualElementNode(element);
-
-        Predicate<VisualElement> condition = (v) -> true;
-        rootNode.addChildren(collectChildNodes(element, condition));
+        rootNode.addChildren(collectChildNodes(element));
 
         return toTsObjectExport(rootNode);
     }
