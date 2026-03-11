@@ -1,0 +1,39 @@
+# JUDO UI E2E Template
+
+> Generates complete Playwright E2E test projects from JUDO UI models using Handlebars templates and Java helper classes.
+
+Key facts:
+- Java 21, Maven 3.8.6 (via wrapper), multi-module (3 modules)
+- Handlebars (.hbs) template engine for TypeScript/Playwright code generation
+- Eclipse EMF/XMI for reading JUDO UI metamodel definitions
+- OSGi bundle packaging via Apache Felix
+- Part of the JUDO NG generator ecosystem (judo-ui-generator-maven-plugin)
+- License: Eclipse Public License 2.0
+
+## Docs
+
+- [README.md](README.md): Project overview
+- [AGENTS.md](AGENTS.md): Developer guide with build commands, directory structure, and coding conventions
+- [Introduction](docs/pages/00_intro.md): Project overview with module and dependency diagrams
+- [Playwright E2E Template Generator](docs/pages/01_playwright.md): Generator usage, generated file descriptions, and VisualElementIds explanation
+- [CI/CD Flow](.github/CIFLOW.md): Branching strategy, version numbering, and GitHub Actions workflow details
+
+## Modules
+
+- [judo-ui-playwright-e2e-template/pom.xml](judo-ui-playwright-e2e-template/pom.xml): Main generator OSGi bundle — Handlebars templates and two Java @TemplateHelper classes that generate a Playwright E2E test project from a JUDO UI model
+- [judo-ui-playwright-e2e-template-itest/pom.xml](judo-ui-playwright-e2e-template-itest/pom.xml): Integration tests validating generation using a sample ActionGroupTest UI model
+- [docs/pom.xml](docs/pom.xml): AsciiDoc/Markdown project documentation
+
+## Depends on
+
+- [judo-meta-ui](../../models/judo-meta-ui): UI metamodel — pages, containers, tables, inputs, and data bindings
+- [judo-generator-commons](../../runtime/judo-generator-commons): Handlebars template-based code generation framework
+- [judo-ui-react-template](../judo-ui-react-template): Generates React/TypeScript frontend applications from UI models
+- [judo-ui-typescript-rest-template](../judo-ui-typescript-rest-template): Generates TypeScript REST API client code from UI metamodels
+
+## Optional
+
+- [.github/workflows/build.yml](.github/workflows/build.yml): CI/CD build pipeline
+- [.github/workflows/release.yml](.github/workflows/release.yml): Release workflow
+- [pom.xml](pom.xml): Parent POM with dependency versions, plugin management, and build profiles
+- [judo-ui-playwright-e2e-template/src/main/resources/playwright-e2e.yaml](judo-ui-playwright-e2e-template/src/main/resources/playwright-e2e.yaml): Generator manifest mapping Handlebars templates to output paths
