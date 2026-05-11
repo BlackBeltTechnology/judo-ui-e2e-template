@@ -43,6 +43,10 @@ templates:
     pathExpression: "'playwright/helpers/utils.ts'"
     templateName: actor/playwright/helpers/utils.ts.hbs
 
+  - name: actor/playwright/helpers/testIdHelpers.ts
+    pathExpression: "'playwright/helpers/testIdHelpers.ts'"
+    templateName: actor/playwright/helpers/testIdHelpers.ts.hbs
+
   - name: actor/playwright/helpers/visualElementIds/VisualElementIds.hbs
     pathExpression: "'playwright/helpers/visualElementIds/VisualElementIds.ts'"
     templateName: actor/playwright/helpers/visualElementIds/VisualElementIds.hbs
