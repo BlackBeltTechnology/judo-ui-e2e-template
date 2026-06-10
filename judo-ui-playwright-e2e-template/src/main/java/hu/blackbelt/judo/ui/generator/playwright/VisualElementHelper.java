@@ -47,6 +47,8 @@ public class VisualElementHelper {
         private final List<VisualElementNode> children = new ArrayList<>();
         private String category;
         private boolean tabElement;
+        /** The XMI ID of the outer Tab model element (set on TabController-derived branch nodes); used for the -tab DOM testid suffix. Null for non-tab nodes. */
+        private String tabXmiId;
 
         public VisualElementNode(VisualElement element) {
             this(element, null);
@@ -90,6 +92,14 @@ public class VisualElementHelper {
 
         public void setTabElement(boolean tabElement) {
             this.tabElement = tabElement;
+        }
+
+        public String getTabXmiId() {
+            return tabXmiId;
+        }
+
+        public void setTabXmiId(String tabXmiId) {
+            this.tabXmiId = tabXmiId;
         }
 
         @Override
@@ -140,8 +150,13 @@ public class VisualElementHelper {
                 VisualElement tabElement = tab.getElement();
                 if (tabElement != null) {
                     List<VisualElementNode> nodes = buildVisualElementTree(tabElement, null);
+                    String tabId = getXMIID(tab);
                     for (VisualElementNode node : nodes) {
                         node.setTabElement(true);
+                        // F4 fix: the -tab DOM suffix is interpolated from the outer Tab element's XMI ID
+                        // (matching ModeledTabs.tsx.hbs's c.id, sourced from getXMIID(tab) in tabcontroller.hbs:25),
+                        // NOT from the inner VisualElement's XMI ID which the rest of the node uses for _id.
+                        node.setTabXmiId(tabId);
                     }
                     children.addAll(nodes);
                 }
@@ -304,7 +319,8 @@ public class VisualElementHelper {
             sb.append(indent).append("  _id: \"").append(id).append("\",\n");
             sb.append(indent).append("  _label: \"").append(label).append("\",\n");
             if (child.isTabElement()) {
-                sb.append(indent).append("  tab: \"").append(id).append("-tab\",\n");
+                // F4 fix: use the outer Tab's XMI ID for the -tab suffix, not the inner VisualElement's `id`.
+                sb.append(indent).append("  tab: \"").append(child.getTabXmiId()).append("-tab\",\n");
             }
             String nestedContent = generateTsChildren(child, indent + "  ");
             // Remove trailing comma from the nested content before appending.
@@ -332,6 +348,64 @@ public class VisualElementHelper {
                 .sorted(Comparator.comparing(VisualElement::getFQName))
                 .collect(Collectors.toList());
     }
+
+    /**
+     * Returns the {@code export const PlatformTestIds = { ... };} TypeScript block exposing
+     * platform-fixed (model-independent) {@code data-testid} string literals emitted by
+     * {@code judo-ui-react-template} on app-global singleton components.
+     *
+     * <p>The block is appended to every generated {@code VisualElementIds.ts}. It is a pure
+     * constant — same content for every actor — and takes no model parameter.
+     *
+     * <p>The source-of-truth mapping (leaf path ↔ DOM testid ↔ React template .hbs file) is
+     * documented in the {@code platform-constant-testids} capability spec.
+     */
+    public static String getPlatformTestIdsExport() {
+        return PLATFORM_TEST_IDS_EXPORT;
+    }
+
+    private static final String PLATFORM_TEST_IDS_EXPORT = """
+            export const PlatformTestIds = {
+              confirmDialog: {
+                deleteAction: {
+                  confirm:     { id: "delete-action-action-confirm" },
+                  cancel:      { id: "delete-action-action-cancel" },
+                  dialogTitle: { id: "delete-action-dialog-title" },
+                },
+                rowDeleteAction: {
+                  confirm:     { id: "row-delete-action-action-confirm" },
+                  cancel:      { id: "row-delete-action-action-cancel" },
+                  dialogTitle: { id: "row-delete-action-dialog-title" },
+                },
+                scrollDialogDescription: { id: "scroll-dialog-description" },
+              },
+              bulkOpDialog: {
+                execute:  { id: "use-crud-dialog-execute" },
+                close:    { id: "use-crud-dialog-close" },
+                closeTop: { id: "use-crud-dialog-close-top" },
+              },
+              operationFaultDialog: {
+                title:   { id: "fault-dialog-title" },
+                content: { id: "fault-dialog-content" },
+                close:   { id: "close-fault-dialog" },
+              },
+              applicationSelectorDialog: {
+                close:  { id: "application-changer-close" },
+                submit: { id: "application-changer-submit" },
+              },
+              applicationChrome: {
+                breadcrumb:      { id: "application-breadcrumb" },
+                pageHeaderTitle: { id: "application-page-header-title" },
+                profile:         { id: "profile" },
+                submenu:         { id: "submenu" },
+              },
+              splitButtonMenu: { id: "split-button-menu" },
+              inlineBinaryPreviewDialog: {
+                closeTop: { id: "close-inline-binary-dialog-top-button" },
+                close:    { id: "close-inline-binary-dialog-button" },
+              },
+            };
+            """;
 
     public static String getXMIID(EObject element) {
         if (element == null || element.eResource() == null) {
