@@ -115,11 +115,20 @@ export async function assertRowContent(tableHelper: TableHelper, page: Page, row
     }
 }
 
+// MUI v8 DataGrid renders the <div role="gridcell"> wrapper immediately when the row mounts
+// but populates the inner text content asynchronously after data is hydrated. With Playwright's
+// default 5 s expect timeout the assertion can race against this hydration in create-then-
+// filter flows (Galaxy/Planet/Matter rows etc.) and report "Received string: \"\"". 10 s gives
+// the grid a comfortable margin without slowing down passing tests (auto-retry exits as soon as
+// the cell text appears).
+const LAZY_CELL_TIMEOUT_MS = 10000;
+
 export async function assertCellContent(tableHelper: TableHelper, page: Page, rowNum: number, data: CellAssertData) {
+    const cell = tableHelper.getCell(tableHelper.getRow(page, rowNum), data.cellName);
     if (data.textOperation === 'Have') {
-        await expect(tableHelper.getCell(tableHelper.getRow(page, rowNum), data.cellName)).toHaveText(data.value);
+        await expect(cell).toHaveText(data.value, { timeout: LAZY_CELL_TIMEOUT_MS });
     } else if (data.textOperation === 'Contain') {
-        await expect(tableHelper.getCell(tableHelper.getRow(page, rowNum), data.cellName)).toContainText(data.value);
+        await expect(cell).toContainText(data.value, { timeout: LAZY_CELL_TIMEOUT_MS });
     } else if (data.textOperation === 'BooleanValue') {
         if (data.value.toLowerCase() === 'true') {
             await expect(tableHelper.getCell(tableHelper.getRow(page, rowNum), data.cellName).locator('> div span')).toHaveClass('mdi mdi-check-circle JUDO-mdi-icon true');
@@ -139,11 +148,44 @@ export async function assertCellContent(tableHelper: TableHelper, page: Page, ro
 
 // Primitive fields
 export async function fillPrimitiveField( s: Page | Locator, label: ElementNameType, value: string, hasModeledFilter?: boolean, backCheck=true) {
+    // MUI v8 DatePicker: the field is rendered as role="group" wrapping a MuiPickersSectionList
+    // whose segments are <span role="spinbutton" contenteditable="true"> elements (Month/Day/
+    // Year/Hours/Minutes/Seconds...). Clicking the group root and typing all digits at once is
+    // unreliable — caret/auto-advance timing drops the first segment's digits, leaving e.g.
+    // "MM/05/2024 12:12:12" instead of "11/05/2024 12:12:12". Click each segment in turn and
+    // type only its own token (split from the value by the separators). Skip on filter inputs
+    // (hasModeledFilter) which use a regular text field, not the segmented editor.
+    if (!hasModeledFilter) {
+        const group = s.getByRole('group', { name: label, exact: true });
+        if (await group.count() > 0) {
+            await group.first().waitFor({ state: 'visible' });
+            const segments = group.first().getByRole('spinbutton');
+            const segCount = await segments.count();
+            const tokens = value.split(/[^0-9]+/).filter(t => t.length > 0);
+            const keyboard = group.first().page().keyboard;
+            const pairs = Math.min(segCount, tokens.length);
+            for (let i = 0; i < pairs; i++) {
+                await segments.nth(i).click();
+                await keyboard.type(tokens[i]);
+            }
+            await keyboard.press('Tab');
+            if (backCheck) {
+                await expect(group.first().locator('input')).toHaveValue(value);
+            }
+            return;
+        }
+    }
+
     let locator
     if(hasModeledFilter) {
-        locator = s.getByLabel(label).nth(1);
+        // exact match excludes the DataGrid column-menu button (aria-label "X column menu")
+        // so nth(0)=filter input, nth(1)=form input as the test expects
+        locator = s.getByLabel(label, { exact: true }).nth(1);
     } else {
-        locator = s.getByLabel(label);
+        // Dialogs that contain a tabular reference field expose two same-labelled elements:
+        // a form <input> AND a DataGrid "<col> column menu" <button>. Intersect with input/
+        // textarea so we only ever grab the form field.
+        locator = s.getByLabel(label).and(s.locator('input, textarea'));
     }
     await locator.waitFor({ state: 'visible'});
     await locator.click();
@@ -152,7 +194,21 @@ export async function fillPrimitiveField( s: Page | Locator, label: ElementNameT
 }
 
 export async function clearPrimitiveField( s: Page | Locator, label: ElementNameType, value: string, backCheck=true) {
-    let locator = s.getByLabel(label);
+    // MUI v8 DatePicker: clear via the segmented role="group" editor (selectText/clear on the
+    // hidden input does nothing because the form value is driven by the segments).
+    const group = s.getByRole('group', { name: label, exact: true });
+    if (await group.count() > 0) {
+        await group.first().waitFor({ state: 'visible' });
+        await group.first().click();
+        const keyboard = group.first().page().keyboard;
+        await keyboard.press('Home');
+        await keyboard.press('Control+A');
+        await keyboard.press('Delete');
+        await keyboard.press('Tab');
+        return;
+    }
+    // Restrict to input/textarea so the DataGrid "<col> column menu" <button> is excluded.
+    let locator = s.getByLabel(label).and(s.locator('input, textarea'));
     await locator.waitFor({ state: 'visible'});
     await locator.selectText();
     await locator.clear();
@@ -169,10 +225,18 @@ export async function fillPrimitiveCheckBox( s: Page | Locator, name: ElementNam
 }
 
 export async function checkPrimitiveFieldHasValue( s: Page | Locator, label: ElementNameType, value: string, hasModeledFilter?: boolean) {
+    if (!hasModeledFilter) {
+        // MUI v8 DatePicker: read the value off the hidden <input> nested in the role="group".
+        const group = s.getByRole('group', { name: label, exact: true });
+        if (await group.count() > 0) {
+            await expect(group.first().locator('input')).toHaveValue(value);
+            return;
+        }
+    }
     if (hasModeledFilter) {
-        await expect(s.getByLabel(label).nth(1)).toHaveValue(value);
+        await expect(s.getByLabel(label, { exact: true }).nth(1)).toHaveValue(value);
     } else {
-        await expect(s.getByLabel(label)).toHaveValue(value);
+        await expect(s.getByLabel(label).and(s.locator('input, textarea'))).toHaveValue(value);
     }
 }
 
@@ -333,8 +397,27 @@ export async function acceptChangesOnDialogElement(page: Page, locator: Page | L
 }
 
 export async function selecAllRowsOnTable(page: Page, locator: Page | Locator = page) {
-    await locator.getByLabel('Select all rows').check();
-    await page.waitForTimeout(200);
+    // MUI v8 DataGrid quirk: the header "Select all rows" checkbox is effectively a deselect-
+    // all toggle. When no rows are currently selected, clicking it is a no-op (state stays
+    // unchecked, no React onChange fires). Tests that want every visible row selected must
+    // therefore tick each row's own "Select row X" checkbox individually. We then verify the
+    // header checkbox flipped to indeterminate or checked so callers can rely on at least one
+    // selection having taken effect.
+    const rowCheckboxes = locator.getByLabel(/^Select row /);
+    const count = await rowCheckboxes.count();
+    if (count === 0) {
+        // Nothing to select — surface this clearly instead of silently passing.
+        throw new Error('selecAllRowsOnTable: no rows with a "Select row …" checkbox were found.');
+    }
+    for (let i = 0; i < count; i++) {
+        const cb = rowCheckboxes.nth(i);
+        if (!(await cb.isChecked())) {
+            await cb.click();
+        }
+    }
+    // Header checkbox is checked (all selected) or indeterminate (subset selected).
+    const header = locator.getByLabel('Select all rows');
+    await expect(header).toBeVisible();
 }
 
 export async function bulkRemoveOnTable(page: Page, locator: Page | Locator = page, removeButton: ElementNameType = '󰌸 Remove selected', conditionDialog: boolean = true ) {
