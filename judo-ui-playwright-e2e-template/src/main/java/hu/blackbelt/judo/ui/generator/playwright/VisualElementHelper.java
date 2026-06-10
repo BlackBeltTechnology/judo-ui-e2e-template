@@ -272,6 +272,26 @@ public class VisualElementHelper {
             sb.append(indent).append("  save:   { id: \"").append(tableId).append("-row-save\",   label: \"Save\" },\n");
             sb.append(indent).append("  cancel: { id: \"").append(tableId).append("-row-cancel\", label: \"Undo / Cancel\" }\n");
             sb.append(indent).append("},\n");
+
+            // F3: synthetic selectActions sub-object exposing MUI DataGrid row-select / header-select testids.
+            // The React template's CustomCheckbox wrapper (components/table/SelectCheckbox.tsx.hbs) emits
+            // `<tableXmiId>-select-row-<rowId>` (per-row) and `<tableXmiId>-select-all` (header).
+            // Spec authors compose row testids as `<Table>.selectActions.selectRow.idPrefix` + rowIdentifier.
+            sb.append(indent).append("selectActions: {\n");
+            sb.append(indent).append("  selectRow: { idPrefix: \"").append(tableId).append("-select-row-\", label: \"Select row\" },\n");
+            sb.append(indent).append("  selectAll: { id:       \"").append(tableId).append("-select-all\",     label: \"Select all rows\" }\n");
+            sb.append(indent).append("},\n");
+
+            // F6: synthetic fieldActions sub-object exposing inline relation-field action button testids.
+            // The React template's Tags.tsx.hbs (lines 310,315,320) emits `<fieldXmiId>-{clear-all,inline-create,open-selector}`
+            // and SingleRelationInput.tsx.hbs emits `<fieldXmiId>-<buttonProp.name>` + `<fieldXmiId>-dropdown-toggle`.
+            // Emitted on every Table for simplicity (mirrors editActions/selectActions unconditional emission);
+            // non-relation-field Tables simply won't have these testids in the DOM and getByTestId fails fast.
+            sb.append(indent).append("fieldActions: {\n");
+            sb.append(indent).append("  inlineCreate: { id: \"").append(tableId).append("-inline-create\", label: \"Create\" },\n");
+            sb.append(indent).append("  openSelector: { id: \"").append(tableId).append("-open-selector\", label: \"Add\"    },\n");
+            sb.append(indent).append("  clearAll:     { id: \"").append(tableId).append("-clear-all\",     label: \"Clear\"  }\n");
+            sb.append(indent).append("},\n");
         }
 
         // Render categorized groups as wrapper sub-objects
@@ -332,7 +352,10 @@ public class VisualElementHelper {
                 sb.append(indent).append("  actionCancel: \"").append(id).append("-action-cancel\",\n");
                 sb.append(indent).append("  actionClearAll: \"").append(id).append("-action-clear-all\",\n");
                 sb.append(indent).append("  actionApply: \"").append(id).append("-action-apply\",\n");
-                sb.append(indent).append("  close: \"").append(id).append("-close\"\n");
+                sb.append(indent).append("  close: \"").append(id).append("-close\",\n");
+                // F9: per-Filter "Add new filter" DropdownButton testid (React template:
+                // components/dialog/FilterDialog.tsx.hbs:343 passes `id={`${id}-add-new-filter`}` to DropdownButton).
+                sb.append(indent).append("  addNewFilter: \"").append(id).append("-add-new-filter\"\n");
             } else {
                 sb.append(indent).append("  label: \"").append(label).append("\"\n");
             }
@@ -421,12 +444,109 @@ public class VisualElementHelper {
                 submenu:         { id: "submenu" },
               },
               splitButtonMenu: { id: "split-button-menu" },
+              filterDialog: {
+                operators: {
+                  equal:          { id: "filter-operator-equal" },
+                  notEqual:       { id: "filter-operator-not-equal" },
+                  lessThan:       { id: "filter-operator-less-than" },
+                  lessOrEqual:    { id: "filter-operator-less-or-equal" },
+                  greaterThan:    { id: "filter-operator-greater-than" },
+                  greaterOrEqual: { id: "filter-operator-greater-or-equal" },
+                  like:           { id: "filter-operator-like" },
+                  isEmpty:        { id: "filter-operator-is-empty" },
+                  isNotEmpty:     { id: "filter-operator-is-not-empty" },
+                  equals:         { id: "filter-operator-equals" },
+                  notEquals:      { id: "filter-operator-not-equals" },
+                },
+              },
               inlineBinaryPreviewDialog: {
                 closeTop: { id: "close-inline-binary-dialog-top-button" },
                 close:    { id: "close-inline-binary-dialog-button" },
               },
             };
             """;
+
+    /**
+     * Returns the {@code export const Sidebar = { navItems: { ... } };} TypeScript block exposing
+     * every page-navigation item ({@code NavigationItem.getTarget() != null}) in the application's
+     * NavigationController. Recursive over nested group items.
+     *
+     * <p>Companion of the DOM-side change in {@code judo-ui-react-template/openspec/changes/testid-sidebar-and-actor-menu/}
+     * which emits {@code data-testid={item.id}} on every {@code <ListItemButton>} in
+     * {@code NavItem.tsx.hbs:97,139}. The {@code item.id} prop is sourced from
+     * {@code menu-items-recurse.fragment.hbs:2} as {@code createId item} (cleaned XMI ID).
+     */
+    public static String getSidebarNavItemsExport(Application application) {
+        return buildNavExport(application, "Sidebar", "navItems",
+                item -> item.getTarget() != null,
+                item -> item.getTarget().getName());
+    }
+
+    /**
+     * Returns the {@code export const ActorMenu = { operations: { ... } };} TypeScript block exposing
+     * every operation-invoking navigation item ({@code NavigationItem.getActionDefinition() != null})
+     * in the application's NavigationController. Recursive over nested group items.
+     *
+     * <p>Companion of the same DOM-side change as {@link #getSidebarNavItemsExport(Application)};
+     * both nav-page and operation items render via the same {@code <ListItemButton>}, distinguished
+     * only by which model property is set.
+     */
+    public static String getActorMenuOperationsExport(Application application) {
+        return buildNavExport(application, "ActorMenu", "operations",
+                item -> item.getActionDefinition() != null,
+                item -> item.getActionDefinition().getName());
+    }
+
+    private static String buildNavExport(Application application, String topLevelName, String subKey,
+                                         java.util.function.Predicate<NavigationItem> filter,
+                                         java.util.function.Function<NavigationItem, String> keySource) {
+        StringBuilder sb = new StringBuilder();
+        sb.append("export const ").append(topLevelName).append(" = {\n");
+        sb.append("  ").append(subKey).append(": {\n");
+        if (application != null && application.getNavigationController() != null) {
+            List<NavigationItem> flat = new ArrayList<>();
+            flattenNavItems(application.getNavigationController().getItems(), flat);
+            // Per-item naming: derive a stable JS-identifier-safe key from `keySource(item)`,
+            // disambiguating collisions with numeric suffixes (mirrors the duplicatedNamesInList
+            // pattern used elsewhere in this class).
+            Set<String> usedKeys = new HashSet<>();
+            for (NavigationItem item : flat) {
+                if (filter.test(item)) {
+                    String baseKey = navItemKey(keySource.apply(item));
+                    String key = baseKey;
+                    int suffix = 2;
+                    while (!usedKeys.add(key)) {
+                        key = baseKey + suffix++;
+                    }
+                    String id = getXMIID(item);
+                    String label = item.getLabel() != null ? item.getLabel().replace("\"", "\\\"") : "";
+                    sb.append("    ").append(key).append(": { id: \"").append(id).append("\", label: \"").append(label).append("\" },\n");
+                }
+            }
+        }
+        sb.append("  },\n");
+        sb.append("};\n");
+        return sb.toString();
+    }
+
+    private static void flattenNavItems(List<NavigationItem> items, List<NavigationItem> out) {
+        if (items == null) return;
+        for (NavigationItem item : items) {
+            out.add(item);
+            flattenNavItems(item.getItems(), out);
+        }
+    }
+
+    /**
+     * Convert a possibly-FQ name like {@code "God::Galaxies::AccessTablePage"} into a camelCase
+     * JS-identifier-safe key like {@code "accessTablePage"}. Falls back to {@code "navItem"}
+     * when the source string is null/empty (callers add a numeric suffix for collisions).
+     */
+    private static String navItemKey(String name) {
+        if (name == null || name.isEmpty()) return "navItem";
+        String[] parts = name.split(NAME_SPLITTER);
+        return firstToLowerCase(StringUtils.capitalize(parts[parts.length - 1]));
+    }
 
     public static String getXMIID(EObject element) {
         if (element == null || element.eResource() == null) {
