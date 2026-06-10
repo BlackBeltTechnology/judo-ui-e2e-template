@@ -256,6 +256,24 @@ public class VisualElementHelper {
             sb.append(renderChildNode(child, untaggedDuplicates, indent));
         }
 
+        // F11: synthetic editActions sub-object on every Table branch node.
+        // The React template emits `${tableXmiId}-row-edit/-row-save/-row-cancel` testids
+        // on inline-edit Edit/Save/Cancel buttons; the catalogue mirrors those literals
+        // here so spec authors can `getByTestId(<Table>.editActions.{edit|save|cancel}.id)`.
+        // Source-of-truth (kept in lock-step via anti-drift unit test):
+        //   - judo-ui-react-template/.../components/table/LazyTable.tsx.hbs:263,276,288
+        //   - judo-ui-react-template/.../components/table/EagerTable.tsx.hbs:220,233,245
+        //   - rendered via <Button data-testid={a.id}> in table-row-actions.tsx.hbs:79
+        //   - `uniqueId` prop fed from widget-fragments/table.hbs:40,61 as getXMIID(table)
+        if (node.getElement() instanceof Table) {
+            String tableId = getXMIID(node.getElement());
+            sb.append(indent).append("editActions: {\n");
+            sb.append(indent).append("  edit:   { id: \"").append(tableId).append("-row-edit\",   label: \"Edit\" },\n");
+            sb.append(indent).append("  save:   { id: \"").append(tableId).append("-row-save\",   label: \"Save\" },\n");
+            sb.append(indent).append("  cancel: { id: \"").append(tableId).append("-row-cancel\", label: \"Undo / Cancel\" }\n");
+            sb.append(indent).append("},\n");
+        }
+
         // Render categorized groups as wrapper sub-objects
         for (Map.Entry<String, List<VisualElementNode>> entry : categorized.entrySet()) {
             List<VisualElementNode> group = entry.getValue();
@@ -293,7 +311,10 @@ public class VisualElementHelper {
 
         String id = getXMIID(ve);
         String label = ve.getLabel() != null ? ve.getLabel().replace("\"", "\\\"") : "";
-        boolean isLeaf = child.getChildren().isEmpty();
+        // F11: Tables are always emitted as branch nodes so the synthetic `editActions`
+        // sub-object (added in generateTsChildren) has a valid `_id`/`_label` parent shape
+        // to live under, even when the Table has no real columns/filters/actions children.
+        boolean isLeaf = child.getChildren().isEmpty() && !(ve instanceof Table);
 
         sb.append(indent).append(name).append(": {\n");
 

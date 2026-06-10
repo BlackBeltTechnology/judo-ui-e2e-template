@@ -310,6 +310,54 @@ class VisualElementHelperTest {
             assertTrue(result.contains("actions: {"));
             assertTrue(result.contains("delete: {"));
         }
+
+        @Test
+        void tableEditActionsBlock() {
+            // F11: every Table branch node emits a synthetic editActions sub-object with
+            // edit/save/cancel leaves whose ids are -row-edit/-row-save/-row-cancel suffixes
+            // off the Table's own XMI ID. Source-of-truth: judo-ui-react-template
+            // components/table/LazyTable.tsx.hbs:263,276,288 + table-row-actions.tsx.hbs:79.
+            Table table = mockElement(Table.class, "users", "Users", "tbl-1");
+            when(table.getColumns()).thenReturn(asEList(List.<Column>of()));
+            when(table.getFilters()).thenReturn(asEList(List.<Filter>of()));
+            when(table.getTableActionButtonGroup()).thenReturn(null);
+            when(table.getRowActionButtonGroup()).thenReturn(null);
+
+            PageContainer pc = mockPageContainer("page", "Page", "root-1", List.of(table));
+            String result = VisualElementHelper.getTsObjectExport(pc);
+
+            assertTrue(result.contains("editActions: {"),
+                    "expected editActions sub-object on Table branch node; got:\n" + result);
+            assertTrue(result.contains("id: \"tbl-1-row-edit\""),
+                    "expected edit leaf with -row-edit suffix; got:\n" + result);
+            assertTrue(result.contains("id: \"tbl-1-row-save\""),
+                    "expected save leaf with -row-save suffix; got:\n" + result);
+            assertTrue(result.contains("id: \"tbl-1-row-cancel\""),
+                    "expected cancel leaf with -row-cancel suffix; got:\n" + result);
+            assertTrue(result.contains("label: \"Edit\""),
+                    "expected edit leaf label \"Edit\"; got:\n" + result);
+            assertTrue(result.contains("label: \"Save\""),
+                    "expected save leaf label \"Save\"; got:\n" + result);
+            assertTrue(result.contains("label: \"Undo / Cancel\""),
+                    "expected cancel leaf label \"Undo / Cancel\"; got:\n" + result);
+        }
+
+        @Test
+        void editActionsOnlyOnTableElements() {
+            // F11 anti-drift: editActions must NOT be emitted on non-Table branch nodes
+            // (e.g. Container with children). Otherwise spec authors would hit phantom
+            // testids that the DOM never renders.
+            Button childBtn = mockElement(Button.class, "save", "Save", "btn-1");
+            Container container = mockElement(Container.class, "details", "Details", "cnt-1");
+            when(container.getChildren()).thenReturn(asEList(List.of(childBtn)));
+            when(container.getActionButtonGroups()).thenReturn(asEList(List.of()));
+
+            PageContainer pc = mockPageContainer("page", "Page", "root-1", List.of(container));
+            String result = VisualElementHelper.getTsObjectExport(pc);
+
+            assertFalse(result.contains("editActions: {"),
+                    "editActions must not appear on non-Table branches; got:\n" + result);
+        }
     }
 
     @Nested
