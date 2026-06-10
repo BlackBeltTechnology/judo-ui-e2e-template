@@ -15,6 +15,10 @@ templates:
     pathExpression: "'playwright/package.json'"
     templateName: actor/playwright/package.json.hbs
 
+  - name: actor/playwright/tsconfig.json
+    pathExpression: "'playwright/tsconfig.json'"
+    templateName: actor/playwright/tsconfig.json.hbs
+
   - name: actor/playwright/pnpm-lock.yaml
     pathExpression: "'playwright/pnpm-lock.yaml'"
     templateName: actor/playwright/pnpm-lock.yaml
