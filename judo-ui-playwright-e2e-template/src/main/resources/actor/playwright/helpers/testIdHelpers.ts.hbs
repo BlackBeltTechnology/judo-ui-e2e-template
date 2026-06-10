@@ -1,0 +1,163 @@
+import { expect, type Page, Locator } from '@playwright/test';
+import { ApiHelper } from './ApiHelper';
+
+// --- Type definitions matching VisualElementIds object shapes ---
+
+/** Leaf node: a simple interactive element */
+export interface VeidLeaf {
+    id: string;
+    label: string;
+}
+
+/** Leaf node for BinaryTypeInput with sub-action IDs */
+export interface VeidBinaryLeaf extends VeidLeaf {
+    download: string;
+    upload: string;
+    view: string;
+    remove: string;
+}
+
+/** Leaf node for Filter with dialog sub-element IDs */
+export interface VeidFilterLeaf extends VeidLeaf {
+    dialogTitle: string;
+    actionCancel: string;
+    actionClearAll: string;
+    actionApply: string;
+    close: string;
+}
+
+/** Branch node: a container with children */
+export interface VeidBranch {
+    _id: string;
+    _label: string;
+    tab?: string;
+    [key: string]: any;
+}
+
+/** Union type for any VisualElementIds node */
+export type VeidNode = VeidLeaf | VeidBinaryLeaf | VeidFilterLeaf | VeidBranch;
+
+// --- Core locator ---
+
+/** Locate an element by its VisualElementIds entry. Uses `id` for leaves, `_id` for branches. */
+export function locateByTestId(s: Page | Locator, node: VeidNode): Locator {
+    if ('id' in node) {
+        return s.getByTestId(node.id);
+    }
+    return s.getByTestId((node as VeidBranch)._id);
+}
+
+// --- Primitive field helpers ---
+
+export async function fillFieldByTestId(s: Page | Locator, node: VeidLeaf, value: string, backCheck = true) {
+    const locator = s.getByTestId(node.id);
+    await locator.click();
+    await locator.fill(value);
+    backCheck && await expect(locator).toHaveValue(value);
+}
+
+export async function clearFieldByTestId(s: Page | Locator, node: VeidLeaf) {
+    const locator = s.getByTestId(node.id);
+    await locator.selectText();
+    await locator.clear();
+}
+
+export async function assertFieldValueByTestId(s: Page | Locator, node: VeidLeaf, value: string) {
+    await expect(s.getByTestId(node.id)).toHaveValue(value);
+}
+
+// --- Checkbox helpers ---
+
+export async function setCheckboxByTestId(s: Page | Locator, node: VeidLeaf, checked: boolean, backCheck = true) {
+    const locator = s.getByTestId(node.id);
+    if (checked) {
+        await locator.check();
+        backCheck && await expect(locator).toBeChecked();
+    } else {
+        await locator.uncheck();
+        backCheck && await expect(locator).not.toBeChecked();
+    }
+}
+
+export async function assertCheckboxByTestId(s: Page | Locator, node: VeidLeaf, checked: boolean) {
+    if (checked) {
+        await expect(s.getByTestId(node.id)).toBeChecked();
+    } else {
+        await expect(s.getByTestId(node.id)).not.toBeChecked();
+    }
+}
+
+// --- Enum combobox helpers ---
+
+export async function selectEnumByTestId(page: Page, s: Page | Locator, node: VeidLeaf, option: string, backCheck = true) {
+    const locator = s.getByTestId(node.id);
+    await locator.click();
+    await page.getByRole('option', { name: option, exact: true }).click();
+    backCheck && await expect(locator).toHaveValue(option);
+}
+
+export async function assertEnumByTestId(s: Page | Locator, node: VeidLeaf, option: string) {
+    await expect(s.getByTestId(node.id)).toHaveValue(option);
+}
+
+// --- Button / action click helpers ---
+
+export async function clickByTestId(s: Page | Locator, node: VeidLeaf) {
+    await s.getByTestId(node.id).click();
+}
+
+export async function clickByTestIdWithWait(page: Page, apiHelper: ApiHelper, node: VeidLeaf, regex: RegExp) {
+    await apiHelper.triggerAndWaitWithRegex(page, page.getByTestId(node.id), regex);
+}
+
+// --- Tab navigation ---
+
+/** Switch to a tab. Requires a VeidBranch node that has a `tab` property. */
+export async function switchTabByTestId(s: Page | Locator, node: VeidBranch) {
+    if (!node.tab) {
+        throw new Error('switchTabByTestId requires a node with a tab property');
+    }
+    await s.getByTestId(node.tab).click();
+}
+
+// --- Container scoping ---
+
+/** Return a Locator scoped to a branch element's data-testid. */
+export function getContainerByTestId(s: Page | Locator, node: VeidBranch): Locator {
+    return s.getByTestId(node._id);
+}
+
+// --- Visibility and state assertions ---
+
+export async function assertVisibleByTestId(s: Page | Locator, node: VeidNode) {
+    await expect(locateByTestId(s, node)).toBeVisible();
+}
+
+export async function assertHiddenByTestId(s: Page | Locator, node: VeidNode) {
+    await expect(locateByTestId(s, node)).toBeHidden();
+}
+
+export async function assertEnabledByTestId(s: Page | Locator, node: VeidNode) {
+    await expect(locateByTestId(s, node)).toBeEnabled();
+}
+
+export async function assertDisabledByTestId(s: Page | Locator, node: VeidNode) {
+    await expect(locateByTestId(s, node)).toBeDisabled();
+}
+
+// --- Filter dialog helpers ---
+
+/** Click the Apply button on a filter dialog. Requires a VeidFilterLeaf node. */
+export async function applyFilterByTestId(page: Page, apiHelper: ApiHelper, node: VeidFilterLeaf, regex: RegExp = /.*list$/) {
+    await apiHelper.triggerAndWaitWithRegex(page, page.getByTestId(node.actionApply), regex);
+}
+
+/** Click the Clear All button on a filter dialog. */
+export async function clearFilterByTestId(s: Page | Locator, node: VeidFilterLeaf) {
+    await s.getByTestId(node.actionClearAll).click();
+}
+
+/** Click the Close button on a filter dialog. */
+export async function closeFilterByTestId(s: Page | Locator, node: VeidFilterLeaf) {
+    await s.getByTestId(node.close).click();
+}
