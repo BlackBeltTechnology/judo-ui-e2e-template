@@ -134,7 +134,7 @@ class VisualElementHelperTest {
 
             assertTrue(result.startsWith("export const MyPage = {"));
             assertTrue(result.endsWith("};"));
-            assertTrue(result.contains("_id: \"root-1\""));
+            assertTrue(result.contains("_id: \"field::root-1\""));
             assertTrue(result.contains("_label: \"My Page\""));
         }
 
@@ -146,7 +146,7 @@ class VisualElementHelperTest {
             String result = VisualElementHelper.getTsObjectExport(pc);
 
             assertTrue(result.contains("save: {"));
-            assertTrue(result.contains("id: \"btn-1\""));
+            assertTrue(result.contains("id: \"field::btn-1\""));
             assertTrue(result.contains("label: \"Save\""));
         }
 
@@ -162,10 +162,10 @@ class VisualElementHelperTest {
             String result = VisualElementHelper.getTsObjectExport(pc);
 
             assertTrue(result.contains("group: {"));
-            assertTrue(result.contains("_id: \"grp-1\""));
+            assertTrue(result.contains("_id: \"field::grp-1\""));
             assertTrue(result.contains("_label: \"Group\""));
             assertTrue(result.contains("ok: {"));
-            assertTrue(result.contains("id: \"btn-ok\""));
+            assertTrue(result.contains("id: \"field::btn-ok\""));
         }
 
         @Test
@@ -175,11 +175,11 @@ class VisualElementHelperTest {
             PageContainer pc = mockPageContainer("page", "Page", "root-1", List.of(binary));
             String result = VisualElementHelper.getTsObjectExport(pc);
 
-            assertTrue(result.contains("id: \"bin-1\""));
-            assertTrue(result.contains("download: \"bin-1-download\""));
-            assertTrue(result.contains("upload: \"bin-1-upload\""));
-            assertTrue(result.contains("view: \"bin-1-view\""));
-            assertTrue(result.contains("remove: \"bin-1-remove\""));
+            assertTrue(result.contains("id: \"field::bin-1\""));
+            assertTrue(result.contains("download: \"field::bin-1::button::download\""));
+            assertTrue(result.contains("upload: \"field::bin-1::button::upload\""));
+            assertTrue(result.contains("view: \"field::bin-1::button::view\""));
+            assertTrue(result.contains("remove: \"field::bin-1::button::remove\""));
         }
 
         @Test
@@ -196,11 +196,11 @@ class VisualElementHelperTest {
             PageContainer pc = mockPageContainer("page", "Page", "root-1", List.of(table));
             String result = VisualElementHelper.getTsObjectExport(pc);
 
-            assertTrue(result.contains("dialogTitle: \"flt-1-dialog-title\""));
-            assertTrue(result.contains("actionCancel: \"flt-1-action-cancel\""));
-            assertTrue(result.contains("actionClearAll: \"flt-1-action-clear-all\""));
-            assertTrue(result.contains("actionApply: \"flt-1-action-apply\""));
-            assertTrue(result.contains("close: \"flt-1-close\""));
+            assertTrue(result.contains("dialogTitle: \"field::flt-1::dialog-title\""));
+            assertTrue(result.contains("actionCancel: \"field::flt-1::button::cancel\""));
+            assertTrue(result.contains("actionClearAll: \"field::flt-1::button::clear-all\""));
+            assertTrue(result.contains("actionApply: \"field::flt-1::button::apply\""));
+            assertTrue(result.contains("close: \"field::flt-1::button::close\""));
         }
 
         @Test
@@ -220,10 +220,11 @@ class VisualElementHelperTest {
             String result = VisualElementHelper.getTsObjectExport(pc);
 
             assertTrue(result.contains("details: {"));
-            assertTrue(result.contains("_id: \"tab-content-1\""));
-            // F4 fix: -tab suffix interpolates the outer Tab's XMI ID, not the inner element's.
-            assertTrue(result.contains("tab: \"outer-tab-1-tab\""),
-                    "expected tab suffix to use outer Tab XMI ID; got:\n" + result);
+            assertTrue(result.contains("_id: \"field::tab-content-1\""));
+            // Tab testid: field::<tabControllerId>::tab::<outerTabXmiId>. Base is the parent
+            // TabController (tc-1), suffix carries the outer Tab's XMI ID.
+            assertTrue(result.contains("tab: \"field::tc-1::tab::outer-tab-1\""),
+                    "expected tab suffix field::tc-1::tab::outer-tab-1; got:\n" + result);
         }
 
         @Test
@@ -243,12 +244,12 @@ class VisualElementHelperTest {
             PageContainer pc = mockPageContainer("page", "Page", "root-1", List.of(tc));
             String result = VisualElementHelper.getTsObjectExport(pc);
 
-            assertTrue(result.contains("tab: \"X/.../OuterTab1-tab\""),
-                    "-tab suffix must use outer Tab XMI ID; got:\n" + result);
-            assertFalse(result.contains("X/.../InnerGroup1-tab"),
+            assertTrue(result.contains("tab: \"field::tc-1::tab::X/.../OuterTab1\""),
+                    "-tab suffix must use outer Tab XMI ID off the TabController base; got:\n" + result);
+            assertFalse(result.contains("::tab::X/.../InnerGroup1"),
                     "-tab suffix must NOT use inner VisualElement XMI ID; got:\n" + result);
-            // Sanity: inner element's XMI ID still appears as _id of the branch.
-            assertTrue(result.contains("_id: \"X/.../InnerGroup1\""),
+            // Sanity: inner element's XMI ID still appears as _id of the branch (field:: prefixed).
+            assertTrue(result.contains("_id: \"field::X/.../InnerGroup1\""),
                     "branch _id should remain the inner element's XMI ID");
         }
 
@@ -313,10 +314,12 @@ class VisualElementHelperTest {
 
         @Test
         void tableEditActionsBlock() {
-            // F11: every Table branch node emits a synthetic editActions sub-object with
-            // edit/save/cancel leaves whose ids are -row-edit/-row-save/-row-cancel suffixes
-            // off the Table's own XMI ID. Source-of-truth: judo-ui-react-template
-            // components/table/LazyTable.tsx.hbs:263,276,288 + table-row-actions.tsx.hbs:79.
+            // JNG-6391: every Table branch node emits a synthetic editActions sub-object whose
+            // edit/save/cancel entries expose composable idPrefix (`table::<tableXmiId>::row::`)
+            // + idSuffix (`::button::{edit|save|cancel}`). The runtime-only row id is inserted
+            // by spec authors. Source-of-truth: judo-ui-react-template
+            // components/table/{Lazy,Eager}Table.tsx.hbs (testId: edit/save/cancel) +
+            // table-row-actions.tsx.hbs (`${buildRowTestId(id, row)}::button::${a.testId}`).
             Table table = mockElement(Table.class, "users", "Users", "tbl-1");
             when(table.getColumns()).thenReturn(asEList(List.<Column>of()));
             when(table.getFilters()).thenReturn(asEList(List.<Filter>of()));
@@ -326,14 +329,19 @@ class VisualElementHelperTest {
             PageContainer pc = mockPageContainer("page", "Page", "root-1", List.of(table));
             String result = VisualElementHelper.getTsObjectExport(pc);
 
+            // Table branch node carries the table:: prefix.
+            assertTrue(result.contains("_id: \"table::tbl-1\""),
+                    "expected table branch _id with table:: prefix; got:\n" + result);
             assertTrue(result.contains("editActions: {"),
                     "expected editActions sub-object on Table branch node; got:\n" + result);
-            assertTrue(result.contains("id: \"tbl-1-row-edit\""),
-                    "expected edit leaf with -row-edit suffix; got:\n" + result);
-            assertTrue(result.contains("id: \"tbl-1-row-save\""),
-                    "expected save leaf with -row-save suffix; got:\n" + result);
-            assertTrue(result.contains("id: \"tbl-1-row-cancel\""),
-                    "expected cancel leaf with -row-cancel suffix; got:\n" + result);
+            assertTrue(result.contains("idPrefix: \"table::tbl-1::row::\""),
+                    "expected editActions idPrefix table::tbl-1::row::; got:\n" + result);
+            assertTrue(result.contains("idSuffix: \"::button::edit\""),
+                    "expected edit idSuffix ::button::edit; got:\n" + result);
+            assertTrue(result.contains("idSuffix: \"::button::save\""),
+                    "expected save idSuffix ::button::save; got:\n" + result);
+            assertTrue(result.contains("idSuffix: \"::button::cancel\""),
+                    "expected cancel idSuffix ::button::cancel; got:\n" + result);
             assertTrue(result.contains("label: \"Edit\""),
                     "expected edit leaf label \"Edit\"; got:\n" + result);
             assertTrue(result.contains("label: \"Save\""),
@@ -343,11 +351,13 @@ class VisualElementHelperTest {
         }
 
         @Test
-        void tableSelectActionsBlock() {
-            // F3: every Table branch node emits a synthetic selectActions sub-object with
-            // selectRow.idPrefix (per-row testid is composed at runtime) and selectAll.id.
-            // Source-of-truth: judo-ui-react-template components/table/SelectCheckbox.tsx.hbs +
-            // slot wiring in LazyTable.tsx.hbs / EagerTable.tsx.hbs.
+        void tableSelectAndFieldActionsBlocksDropped() {
+            // JNG-6391: the legacy selectActions (-select-row-/-select-all) and fieldActions
+            // (-inline-create/-open-selector/-clear-all) synthetic blocks are removed. Row
+            // selection uses MUI's built-in checkboxSelection (no such testids); inline
+            // relation-field actions live on the relation-field widget node as
+            // field::<id>::button::{create,selector,clear-all}. Confirmed absent from the DOM
+            // and the runtime spec (dataid-template-runtime.pdf §3).
             Table table = mockElement(Table.class, "users", "Users", "tbl-1");
             when(table.getColumns()).thenReturn(asEList(List.<Column>of()));
             when(table.getFilters()).thenReturn(asEList(List.<Filter>of()));
@@ -357,47 +367,20 @@ class VisualElementHelperTest {
             PageContainer pc = mockPageContainer("page", "Page", "root-1", List.of(table));
             String result = VisualElementHelper.getTsObjectExport(pc);
 
-            assertTrue(result.contains("selectActions: {"),
-                    "expected selectActions sub-object on Table branch; got:\n" + result);
-            assertTrue(result.contains("idPrefix: \"tbl-1-select-row-\""),
-                    "expected selectRow.idPrefix with -select-row- suffix; got:\n" + result);
-            assertTrue(result.contains("id:       \"tbl-1-select-all\""),
-                    "expected selectAll.id with -select-all suffix; got:\n" + result);
-            assertTrue(result.contains("label: \"Select row\""),
-                    "expected selectRow label; got:\n" + result);
-            assertTrue(result.contains("label: \"Select all rows\""),
-                    "expected selectAll label; got:\n" + result);
-        }
-
-        @Test
-        void tableFieldActionsBlock() {
-            // F6: every Table branch node emits a synthetic fieldActions sub-object exposing
-            // inline relation-field action buttons (clear-all, inline-create, open-selector).
-            // Source-of-truth: judo-ui-react-template components/widgets/Tags.tsx.hbs:310,315,320 +
-            // SingleRelationInput.tsx.hbs:226,240.
-            Table table = mockElement(Table.class, "signs", "Signs", "tbl-2");
-            when(table.getColumns()).thenReturn(asEList(List.<Column>of()));
-            when(table.getFilters()).thenReturn(asEList(List.<Filter>of()));
-            when(table.getTableActionButtonGroup()).thenReturn(null);
-            when(table.getRowActionButtonGroup()).thenReturn(null);
-
-            PageContainer pc = mockPageContainer("page", "Page", "root-1", List.of(table));
-            String result = VisualElementHelper.getTsObjectExport(pc);
-
-            assertTrue(result.contains("fieldActions: {"),
-                    "expected fieldActions sub-object on Table branch; got:\n" + result);
-            assertTrue(result.contains("id: \"tbl-2-inline-create\""),
-                    "expected inlineCreate leaf with -inline-create suffix; got:\n" + result);
-            assertTrue(result.contains("id: \"tbl-2-open-selector\""),
-                    "expected openSelector leaf with -open-selector suffix; got:\n" + result);
-            assertTrue(result.contains("id: \"tbl-2-clear-all\""),
-                    "expected clearAll leaf with -clear-all suffix; got:\n" + result);
+            assertFalse(result.contains("selectActions: {"),
+                    "selectActions block must be dropped; got:\n" + result);
+            assertFalse(result.contains("fieldActions: {"),
+                    "fieldActions block must be dropped; got:\n" + result);
+            assertFalse(result.contains("-select-row-"),
+                    "legacy -select-row- id must not appear; got:\n" + result);
+            assertFalse(result.contains("-inline-create"),
+                    "legacy -inline-create id must not appear; got:\n" + result);
         }
 
         @Test
         void filterLeafIncludesAddNewFilter() {
-            // F9: every Filter leaf gains an addNewFilter property exposing the FilterDialog's
-            // "Add new filter" DropdownButton testid (React template: FilterDialog.tsx.hbs:343).
+            // JNG-6391: every Filter leaf gains an addNewFilter property exposing the
+            // FilterDialog's "Add new filter" DropdownButton testid, hierarchically formatted.
             Filter filter = mockElement(Filter.class, "nameFilter", "Name Filter", "flt-9");
 
             Table table = mockElement(Table.class, "results", "Results", "tbl-9");
@@ -409,8 +392,8 @@ class VisualElementHelperTest {
             PageContainer pc = mockPageContainer("page", "Page", "root-1", List.of(table));
             String result = VisualElementHelper.getTsObjectExport(pc);
 
-            assertTrue(result.contains("addNewFilter: \"flt-9-add-new-filter\""),
-                    "expected addNewFilter leaf with -add-new-filter suffix; got:\n" + result);
+            assertTrue(result.contains("addNewFilter: \"field::flt-9::button::add-new-filter\""),
+                    "expected addNewFilter field::flt-9::button::add-new-filter; got:\n" + result);
         }
 
         @Test
@@ -596,9 +579,9 @@ class VisualElementHelperTest {
                     "unexpected prefix; got:\n" + export);
             assertTrue(export.contains("navItems: {"),
                     "missing navItems sub-object; got:\n" + export);
-            assertTrue(export.contains("dashboard: { id: \"nav-1\", label: \"Dashboard\" }"),
+            assertTrue(export.contains("dashboard: { id: \"field::nav-1\", label: \"Dashboard\" }"),
                     "missing dashboard leaf; got:\n" + export);
-            assertTrue(export.contains("reports: { id: \"nav-2\", label: \"Reports\" }"),
+            assertTrue(export.contains("reports: { id: \"field::nav-2\", label: \"Reports\" }"),
                     "missing reports leaf; got:\n" + export);
         }
 
@@ -615,7 +598,7 @@ class VisualElementHelperTest {
                     "unexpected prefix; got:\n" + export);
             assertTrue(export.contains("operations: {"),
                     "missing operations sub-object; got:\n" + export);
-            assertTrue(export.contains("createRandomGardener: { id: \"nav-op-1\", label: \"Create random gardener\" }"),
+            assertTrue(export.contains("createRandomGardener: { id: \"field::nav-op-1\", label: \"Create random gardener\" }"),
                     "missing createRandomGardener leaf; got:\n" + export);
         }
 
@@ -650,9 +633,9 @@ class VisualElementHelperTest {
             Application app = mockAppWithNav(List.of(group));
             String export = VisualElementHelper.getSidebarNavItemsExport(app);
 
-            assertTrue(export.contains("innerLeaf: { id: \"nav-inner\""),
+            assertTrue(export.contains("innerLeaf: { id: \"field::nav-inner\""),
                     "nested leaf not flattened into sidebar export; got:\n" + export);
-            assertFalse(export.contains("group: { id: \"nav-group\""),
+            assertFalse(export.contains("group: { id: \"field::nav-group\""),
                     "group container with no target should not appear in sidebar; got:\n" + export);
         }
 
@@ -671,9 +654,9 @@ class VisualElementHelperTest {
             Application app = mockAppWithNav(List.of(navA, navB));
             String export = VisualElementHelper.getSidebarNavItemsExport(app);
 
-            assertTrue(export.contains("accessTablePage: { id: \"nav-a\""),
+            assertTrue(export.contains("accessTablePage: { id: \"field::nav-a\""),
                     "first leaf missing; got:\n" + export);
-            assertTrue(export.contains("accessTablePage2: { id: \"nav-b\""),
+            assertTrue(export.contains("accessTablePage2: { id: \"field::nav-b\""),
                     "second leaf missing numeric suffix; got:\n" + export);
         }
 

@@ -39,6 +39,25 @@ public class VisualElementHelper {
     public static final String NAME_SPLITTER = "::";
 
     /**
+     * Hierarchical {@code data-testid} id builders. These mirror the React template's
+     * {@code src/utilities/transfer-id.ts} helpers ({@code buildFieldTestId} /
+     * {@code buildTableTestId}) so the generated catalogue's ids are byte-identical to the
+     * DOM {@code data-testid} attributes. Field-level nodes are prefixed {@code field::},
+     * tables {@code table::}, and role suffixes are joined with {@code ::}.
+     */
+    private static String fieldId(String xmiId) {
+        return "field::" + xmiId;
+    }
+
+    private static String fieldId(String xmiId, String role) {
+        return "field::" + xmiId + "::" + role;
+    }
+
+    private static String tableTestId(String xmiId) {
+        return "table::" + xmiId;
+    }
+
+    /**
      * Represents a node in the VisualElement hierarchy, preserving the tree structure.
      * The 'element' in this node is guaranteed to be non-null.
      */
@@ -221,7 +240,8 @@ public class VisualElementHelper {
 
         StringBuilder sb = new StringBuilder();
         sb.append("export const ").append(rootName).append(" = {\n");
-        sb.append("  _id: \"").append(rootId).append("\",\n");
+        // Root node is a PageContainer -> field:: prefix (never a Table).
+        sb.append("  _id: \"").append(fieldId(rootId)).append("\",\n");
         sb.append("  _label: \"").append(rootLabel).append("\",\n");
 
         String content = generateTsChildren(rootNode, "  ");
@@ -251,47 +271,33 @@ public class VisualElementHelper {
         }
 
         // Render untagged children (same as original behavior)
+        String parentId = getXMIID(node.getElement());
         Set<String> untaggedDuplicates = duplicatedNamesInList(untagged);
         for (VisualElementNode child : untagged) {
-            sb.append(renderChildNode(child, untaggedDuplicates, indent));
+            sb.append(renderChildNode(child, untaggedDuplicates, indent, parentId));
         }
 
-        // F11: synthetic editActions sub-object on every Table branch node.
-        // The React template emits `${tableXmiId}-row-edit/-row-save/-row-cancel` testids
-        // on inline-edit Edit/Save/Cancel buttons; the catalogue mirrors those literals
-        // here so spec authors can `getByTestId(<Table>.editActions.{edit|save|cancel}.id)`.
-        // Source-of-truth (kept in lock-step via anti-drift unit test):
-        //   - judo-ui-react-template/.../components/table/LazyTable.tsx.hbs:263,276,288
-        //   - judo-ui-react-template/.../components/table/EagerTable.tsx.hbs:220,233,245
-        //   - rendered via <Button data-testid={a.id}> in table-row-actions.tsx.hbs:79
-        //   - `uniqueId` prop fed from widget-fragments/table.hbs:40,61 as getXMIID(table)
+        // JNG-6391: synthetic editActions sub-object on every Table branch node.
+        // The React template renders inline-edit Edit/Save/Cancel buttons with
+        //   data-testid = `table::<tableXmiId>::row::<resolveTransferId(row)>::button::{edit|save|cancel}`
+        // (table-row-actions.tsx.hbs uses `${buildRowTestId(id, row)}::button::${a.testId}`,
+        //  and Eager/LazyTable set the built-in actions' testId to edit/save/cancel).
+        // The row id is only known at runtime, so the catalogue exposes composable
+        // idPrefix + idSuffix parts; spec authors build the full id as
+        //   editActions.edit.idPrefix + resolveTransferId(row) + editActions.edit.idSuffix.
         if (node.getElement() instanceof Table) {
-            String tableId = getXMIID(node.getElement());
+            String rowPrefix = tableTestId(getXMIID(node.getElement())) + "::row::";
             sb.append(indent).append("editActions: {\n");
-            sb.append(indent).append("  edit:   { id: \"").append(tableId).append("-row-edit\",   label: \"Edit\" },\n");
-            sb.append(indent).append("  save:   { id: \"").append(tableId).append("-row-save\",   label: \"Save\" },\n");
-            sb.append(indent).append("  cancel: { id: \"").append(tableId).append("-row-cancel\", label: \"Undo / Cancel\" }\n");
+            sb.append(indent).append("  edit:   { idPrefix: \"").append(rowPrefix).append("\", idSuffix: \"::button::edit\",   label: \"Edit\" },\n");
+            sb.append(indent).append("  save:   { idPrefix: \"").append(rowPrefix).append("\", idSuffix: \"::button::save\",   label: \"Save\" },\n");
+            sb.append(indent).append("  cancel: { idPrefix: \"").append(rowPrefix).append("\", idSuffix: \"::button::cancel\", label: \"Undo / Cancel\" }\n");
             sb.append(indent).append("},\n");
-
-            // F3: synthetic selectActions sub-object exposing MUI DataGrid row-select / header-select testids.
-            // The React template's CustomCheckbox wrapper (components/table/SelectCheckbox.tsx.hbs) emits
-            // `<tableXmiId>-select-row-<rowId>` (per-row) and `<tableXmiId>-select-all` (header).
-            // Spec authors compose row testids as `<Table>.selectActions.selectRow.idPrefix` + rowIdentifier.
-            sb.append(indent).append("selectActions: {\n");
-            sb.append(indent).append("  selectRow: { idPrefix: \"").append(tableId).append("-select-row-\", label: \"Select row\" },\n");
-            sb.append(indent).append("  selectAll: { id:       \"").append(tableId).append("-select-all\",     label: \"Select all rows\" }\n");
-            sb.append(indent).append("},\n");
-
-            // F6: synthetic fieldActions sub-object exposing inline relation-field action button testids.
-            // The React template's Tags.tsx.hbs (lines 310,315,320) emits `<fieldXmiId>-{clear-all,inline-create,open-selector}`
-            // and SingleRelationInput.tsx.hbs emits `<fieldXmiId>-<buttonProp.name>` + `<fieldXmiId>-dropdown-toggle`.
-            // Emitted on every Table for simplicity (mirrors editActions/selectActions unconditional emission);
-            // non-relation-field Tables simply won't have these testids in the DOM and getByTestId fails fast.
-            sb.append(indent).append("fieldActions: {\n");
-            sb.append(indent).append("  inlineCreate: { id: \"").append(tableId).append("-inline-create\", label: \"Create\" },\n");
-            sb.append(indent).append("  openSelector: { id: \"").append(tableId).append("-open-selector\", label: \"Add\"    },\n");
-            sb.append(indent).append("  clearAll:     { id: \"").append(tableId).append("-clear-all\",     label: \"Clear\"  }\n");
-            sb.append(indent).append("},\n");
+            // NOTE: the legacy selectActions (-select-row-/-select-all) and fieldActions
+            // (-inline-create/-open-selector/-clear-all) synthetic blocks were removed here:
+            // the React DOM no longer renders those testids (row selection uses MUI's built-in
+            // checkboxSelection; inline relation-field actions now live on the relation-field
+            // widget node as field::<id>::button::{create,selector,clear-all}). Confirmed absent
+            // from both the DOM and the runtime spec (dataid-template-runtime.pdf §3).
         }
 
         // Render categorized groups as wrapper sub-objects
@@ -307,7 +313,7 @@ public class VisualElementHelper {
             Set<String> groupDuplicates = duplicatedNamesInList(group);
             StringBuilder groupContent = new StringBuilder();
             for (VisualElementNode child : group) {
-                groupContent.append(renderChildNode(child, groupDuplicates, indent + "  "));
+                groupContent.append(renderChildNode(child, groupDuplicates, indent + "  ", parentId));
             }
             String groupStr = groupContent.toString();
             if (groupStr.endsWith(",\n")) {
@@ -320,7 +326,7 @@ public class VisualElementHelper {
         return sb.toString();
     }
 
-    private static String renderChildNode(VisualElementNode child, Set<String> duplicateNames, String indent) {
+    private static String renderChildNode(VisualElementNode child, Set<String> duplicateNames, String indent, String parentId) {
         StringBuilder sb = new StringBuilder();
         VisualElement ve = child.getElement();
 
@@ -339,32 +345,42 @@ public class VisualElementHelper {
         sb.append(indent).append(name).append(": {\n");
 
         if (isLeaf) {
-            sb.append(indent).append("  id: \"").append(id).append("\",\n");
+            // Leaf nodes are field-level -> field:: prefix (Tables are never leaves).
+            sb.append(indent).append("  id: \"").append(fieldId(id)).append("\",\n");
             if (ve instanceof BinaryTypeInput) {
                 sb.append(indent).append("  label: \"").append(label).append("\",\n");
-                sb.append(indent).append("  download: \"").append(id).append("-download\",\n");
-                sb.append(indent).append("  upload: \"").append(id).append("-upload\",\n");
-                sb.append(indent).append("  view: \"").append(id).append("-view\",\n");
-                sb.append(indent).append("  remove: \"").append(id).append("-remove\"\n");
+                sb.append(indent).append("  download: \"").append(fieldId(id, "button::download")).append("\",\n");
+                sb.append(indent).append("  upload: \"").append(fieldId(id, "button::upload")).append("\",\n");
+                sb.append(indent).append("  view: \"").append(fieldId(id, "button::view")).append("\",\n");
+                sb.append(indent).append("  remove: \"").append(fieldId(id, "button::remove")).append("\"\n");
             } else if (ve instanceof Filter) {
+                // NOTE: the filter dialog testids (dialogTitle/actionApply/...) are rendered
+                // in the DOM off the filter *toolbar-button* id, not this Filter *definition*
+                // id, and the per-row operator/value controls use runtime-composed ids. The
+                // catalogue keeps them on this node (reformatted to the hierarchical scheme)
+                // for helper compatibility; re-basing onto the filter-action button is a
+                // separate follow-up. See dataid-template-runtime.pdf (filters are out of the
+                // §3 unified scheme).
                 sb.append(indent).append("  label: \"").append(label).append("\",\n");
-                sb.append(indent).append("  dialogTitle: \"").append(id).append("-dialog-title\",\n");
-                sb.append(indent).append("  actionCancel: \"").append(id).append("-action-cancel\",\n");
-                sb.append(indent).append("  actionClearAll: \"").append(id).append("-action-clear-all\",\n");
-                sb.append(indent).append("  actionApply: \"").append(id).append("-action-apply\",\n");
-                sb.append(indent).append("  close: \"").append(id).append("-close\",\n");
-                // F9: per-Filter "Add new filter" DropdownButton testid (React template:
-                // components/dialog/FilterDialog.tsx.hbs:343 passes `id={`${id}-add-new-filter`}` to DropdownButton).
-                sb.append(indent).append("  addNewFilter: \"").append(id).append("-add-new-filter\"\n");
+                sb.append(indent).append("  dialogTitle: \"").append(fieldId(id, "dialog-title")).append("\",\n");
+                sb.append(indent).append("  actionCancel: \"").append(fieldId(id, "button::cancel")).append("\",\n");
+                sb.append(indent).append("  actionClearAll: \"").append(fieldId(id, "button::clear-all")).append("\",\n");
+                sb.append(indent).append("  actionApply: \"").append(fieldId(id, "button::apply")).append("\",\n");
+                sb.append(indent).append("  close: \"").append(fieldId(id, "button::close")).append("\",\n");
+                sb.append(indent).append("  addNewFilter: \"").append(fieldId(id, "button::add-new-filter")).append("\"\n");
             } else {
                 sb.append(indent).append("  label: \"").append(label).append("\"\n");
             }
         } else {
-            sb.append(indent).append("  _id: \"").append(id).append("\",\n");
+            // Branch nodes: tables get table:: prefix, everything else field::.
+            String branchId = (ve instanceof Table) ? tableTestId(id) : fieldId(id);
+            sb.append(indent).append("  _id: \"").append(branchId).append("\",\n");
             sb.append(indent).append("  _label: \"").append(label).append("\",\n");
             if (child.isTabElement()) {
-                // F4 fix: use the outer Tab's XMI ID for the -tab suffix, not the inner VisualElement's `id`.
-                sb.append(indent).append("  tab: \"").append(child.getTabXmiId()).append("-tab\",\n");
+                // Tab DOM testid is `field::<tabControllerXmiId>::tab::<tabXmiId>` — the base is
+                // the parent TabController's id (ModeledTabs `id` prop = getXMIID(tabController)),
+                // and the role suffix carries the outer Tab element's XMI ID.
+                sb.append(indent).append("  tab: \"").append(fieldId(parentId, "tab::" + child.getTabXmiId())).append("\",\n");
             }
             String nestedContent = generateTsChildren(child, indent + "  ");
             // Remove trailing comma from the nested content before appending.
@@ -518,7 +534,10 @@ public class VisualElementHelper {
                     while (!usedKeys.add(key)) {
                         key = baseKey + suffix++;
                     }
-                    String id = getXMIID(item);
+                    // Nav items render `data-testid={buildFieldTestId(item.id)}` on their
+                    // <ListItemButton> (NavItem.tsx.hbs), where item.id = createId(item) =
+                    // getXMIID with '@' stripped. Match that exactly: field::<createId>.
+                    String id = fieldId(getXMIID(item).replaceAll("@", ""));
                     String label = item.getLabel() != null ? item.getLabel().replace("\"", "\\\"") : "";
                     sb.append("    ").append(key).append(": { id: \"").append(id).append("\", label: \"").append(label).append("\" },\n");
                 }
