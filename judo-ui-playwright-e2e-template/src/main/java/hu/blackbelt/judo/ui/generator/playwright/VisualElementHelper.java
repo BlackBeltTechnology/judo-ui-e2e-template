@@ -220,6 +220,63 @@ public class VisualElementHelper {
         return sb.toString();
     }
 
+    public static String getTsNavigationExport(Application application) {
+        StringBuilder sb = new StringBuilder("export const NavigationItems = {\n");
+        if (application.getNavigationController() != null) {
+            sb.append(generateTsNavigationItems(application.getNavigationController().getItems(), "  "));
+        }
+        if (sb.toString().endsWith(",\n")) {
+            sb.setLength(sb.length() - 2);
+            sb.append("\n");
+        }
+        return sb.append("};\n").toString();
+    }
+
+    private static String generateTsNavigationItems(List<NavigationItem> items, String indent) {
+        StringBuilder sb = new StringBuilder();
+        Set<String> names = new HashSet<>();
+        Set<String> duplicates = items.stream()
+                .map(item -> navigationItemName(item, false))
+                .filter(name -> !names.add(name))
+                .collect(Collectors.toSet());
+
+        for (NavigationItem item : items) {
+            String name = navigationItemName(item, duplicates.contains(navigationItemName(item, false)));
+            sb.append(indent).append(name).append(": {\n");
+            sb.append(indent).append("  id: \"").append(tsString(getXMIID(item))).append("\",\n");
+            sb.append(indent).append("  label: \"").append(tsString(item.getLabel())).append("\"");
+            if (!item.getItems().isEmpty()) {
+                sb.append(",\n").append(indent).append("  items: {\n");
+                String children = generateTsNavigationItems(item.getItems(), indent + "    ");
+                if (children.endsWith(",\n")) {
+                    children = children.substring(0, children.length() - 2) + "\n";
+                }
+                sb.append(children).append(indent).append("  }\n");
+            } else {
+                sb.append("\n");
+            }
+            sb.append(indent).append("},\n");
+        }
+        return sb.toString();
+    }
+
+    private static String navigationItemName(NavigationItem item, boolean expanded) {
+        List<String> parts = new ArrayList<>(Arrays.asList(item.getName().split(NAME_SPLITTER)));
+        if (!parts.isEmpty() && "NavigationItem".equals(parts.get(parts.size() - 1))) {
+            parts.remove(parts.size() - 1);
+        }
+        if (!expanded && !parts.isEmpty()) {
+            parts = parts.subList(parts.size() - 1, parts.size());
+        } else if (expanded && parts.size() > 1) {
+            parts = parts.subList(1, parts.size());
+        }
+        return firstToLowerCase(parts.stream().map(StringUtils::capitalize).collect(Collectors.joining()));
+    }
+
+    private static String tsString(String value) {
+        return value == null ? "" : value.replace("\\", "\\\\").replace("\"", "\\\"");
+    }
+
     private static String generateTsChildren(VisualElementNode node, String indent) {
         StringBuilder sb = new StringBuilder();
 
@@ -284,7 +341,11 @@ public class VisualElementHelper {
 
         if (isLeaf) {
             sb.append(indent).append("  id: \"").append(id).append("\",\n");
-            if (ve instanceof BinaryTypeInput) {
+            if (ve instanceof Button button && button.getActionDefinition() != null) {
+                sb.append(indent).append("  label: \"").append(label).append("\",\n");
+                sb.append(indent).append("  actionType: \"")
+                        .append(button.getActionDefinition().eClass().getName()).append("\"\n");
+            } else if (ve instanceof BinaryTypeInput) {
                 sb.append(indent).append("  label: \"").append(label).append("\",\n");
                 sb.append(indent).append("  download: \"").append(id).append("-download\",\n");
                 sb.append(indent).append("  upload: \"").append(id).append("-upload\",\n");
