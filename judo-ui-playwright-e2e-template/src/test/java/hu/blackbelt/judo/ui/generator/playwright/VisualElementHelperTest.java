@@ -63,4 +63,32 @@ class VisualElementHelperTest {
                 };
                 """, VisualElementHelper.getTsNavigationExport(application));
     }
+
+    @Test
+    void quotesNavigationKeysThatAreNotTypeScriptIdentifiers() {
+        XMIResourceImpl resource = new XMIResourceImpl();
+        Application application = UiFactory.eINSTANCE.createApplication();
+        application.setName("Actor");
+        resource.getContents().add(application);
+
+        NavigationController controller = UiFactory.eINSTANCE.createNavigationController();
+        controller.setName("Actor::NavigationController");
+        application.setNavigationController(controller);
+
+        // Menu operation items are named with a slash, which is not a legal bare object key.
+        NavigationItem item = UiFactory.eINSTANCE.createNavigationItem();
+        item.setName("menuItemOperation/createRandomGardener");
+        item.setLabel("Create random gardener");
+        controller.getItems().add(item);
+        resource.setID(item, "Actor/(esm/_op)/MenuItemOperation");
+
+        assertEquals("""
+                export const NavigationItems = {
+                  "menuItemOperation/createRandomGardener": {
+                    id: "Actor/(esm/_op)/MenuItemOperation",
+                    label: "Create random gardener"
+                  }
+                };
+                """, VisualElementHelper.getTsNavigationExport(application));
+    }
 }
