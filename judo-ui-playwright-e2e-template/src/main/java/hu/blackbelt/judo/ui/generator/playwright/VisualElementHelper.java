@@ -242,7 +242,7 @@ public class VisualElementHelper {
 
         for (NavigationItem item : items) {
             String name = navigationItemName(item, duplicates.contains(navigationItemName(item, false)));
-            sb.append(indent).append(name).append(": {\n");
+            sb.append(indent).append(tsKey(name)).append(": {\n");
             sb.append(indent).append("  id: \"").append(tsString(getXMIID(item))).append("\",\n");
             sb.append(indent).append("  label: \"").append(tsString(item.getLabel())).append("\"");
             if (!item.getItems().isEmpty()) {
@@ -275,6 +275,18 @@ public class VisualElementHelper {
 
     private static String tsString(String value) {
         return value == null ? "" : value.replace("\\", "\\\\").replace("\"", "\\\"");
+    }
+
+    /**
+     * Object keys are derived from model element names, which are not constrained to
+     * TypeScript identifiers: menu operation items carry names such as
+     * {@code menuItemOperation/createRandomGardener}. Emitting those bare produces a
+     * file that does not parse, so anything not a plain identifier is quoted.
+     */
+    private static String tsKey(String name) {
+        return name != null && name.matches("[A-Za-z_$][A-Za-z0-9_$]*")
+                ? name
+                : "\"" + tsString(name) + "\"";
     }
 
     private static String generateTsChildren(VisualElementNode node, String indent) {
@@ -337,7 +349,7 @@ public class VisualElementHelper {
         String label = ve.getLabel() != null ? ve.getLabel().replace("\"", "\\\"") : "";
         boolean isLeaf = child.getChildren().isEmpty();
 
-        sb.append(indent).append(name).append(": {\n");
+        sb.append(indent).append(tsKey(name)).append(": {\n");
 
         if (isLeaf) {
             sb.append(indent).append("  id: \"").append(id).append("\",\n");
