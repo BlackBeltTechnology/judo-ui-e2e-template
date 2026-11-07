@@ -1,0 +1,6 @@
+# `judo-ui-playwright-e2e-template/src/main/resources` — generator manifest plus the shared banner fragment; the templates it names live under `actor/playwright/`
+
+| File | Purpose |
+|---|---|
+| `fragment.header.hbs` | Banner prepended to generated TypeScript sources. Interpolates `template.factoryExpression` (falls back to the literal `<actor>` when unset), `template.pathExpression`, `template.name`, `template.templateBaseUri`, `template.templateName`, passing the two expressions through the `cleanup` helper. Emits `//` line comments only — including it in a JSON, YAML, or `.env` output produces a syntactically broken file. |
+| `playwright-e2e.yaml` | Generator manifest: the single list of templates the Playwright e2e generator runs. Each entry binds `name`, `pathExpression` (a quoted JQL string literal evaluated to the output path, all rooted at `playwright/`), and `templateName` (resource path under this directory). Declares 11 outputs — `playwright.config.ts`, `.env`, `.gitignore`, `package.json`, `pnpm-lock.yaml`, `README.md`, `tests/.gitkeep`, `helpers/{TableHelper,ApiHelper,utils}.ts`, `helpers/visualElementIds/VisualElementIds.ts`. Adding a `.hbs` under `actor/playwright/` does nothing until an entry is added here; `pathExpression` must stay a *quoted* literal or the expression evaluator treats it as a model reference. |
