@@ -118,7 +118,16 @@ export const MyPageContainer = {
 };
 ```
 
+The same generated file exposes `NavigationItems`, built from the application's
+`NavigationController`. Each item keeps its UI-model XMI ID as an opaque `id`,
+so tests can pass it to the canonical navigation test-ID helper without using a
+translated menu label. Nested navigation items are preserved under `items`.
+
 Leaf elements get `id`/`label` properties; container elements get `_id`/`_label` (prefixed with underscore) plus nested children. When two sibling elements share the same short name, the generator expands to the fully qualified name to avoid collisions.
+
+Button leaves also expose their model `actionType`. Locator adapters can pass
+that value to the shared test-ID contract instead of duplicating action-type
+knowledge in each Playwright spec.
 
 ## Writing E2E Tests
 
