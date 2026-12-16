@@ -141,9 +141,10 @@ test('example test', async ({ page }) => {
 
 ## Running Tests
 
+From the root of the generated JUDO fullstack project (`pnpmw` runs the project's pinned Node and pnpm):
+
 ```bash
-cd playwright/
-pnpm install          # Install dependencies
-npx playwright test   # Run all tests
-npx playwright test --ui  # Interactive UI mode
+./pnpmw -C <path to the playwright module> install                 # Install dependencies
+./pnpmw -C <path to the playwright module> exec playwright test       # Run all tests
+./pnpmw -C <path to the playwright module> exec playwright test --ui  # Interactive UI mode
 ```

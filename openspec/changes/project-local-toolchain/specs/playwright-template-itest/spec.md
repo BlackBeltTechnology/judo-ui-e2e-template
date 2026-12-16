@@ -13,6 +13,7 @@ After generation, the `ActionGroupTest` itest SHALL check the generated actor `p
 - **GIVEN** the `action_group_test__god_unpinned` module generated with empty `node-version` and `pnpm-version`
 - **WHEN** the build reaches `process-sources`
 - **THEN** the check passes only if the README contains no version number
+- **AND** the no-global-tooling, `pnpmw exec playwright test` and heading checks also pass
 
 #### Scenario: Old README fails the check
 - **GIVEN** a generator template that still recommends NVM or Node `18.15.0`
