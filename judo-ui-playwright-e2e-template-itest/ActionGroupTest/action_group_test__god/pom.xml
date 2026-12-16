@@ -19,6 +19,9 @@
         <actor-name>God</actor-name>
         <actor-fq-name>God</actor-fq-name>
 
+        <!-- node-version / pnpm-version come from the itest parent and reach the README template as nodeVersion / pnpmVersion -->
+        <e2e-readme-expect-versions>true</e2e-readme-expect-versions>
+
         <node-install-dir>${project.parent.parent.parent.basedir}/.nodejs</node-install-dir>
         <ui-model>${project.parent.basedir}/model/${model-name}-ui.model</ui-model>
         <generation-target>${basedir}/target</generation-target>
@@ -26,6 +29,10 @@
 
     <build>
         <plugins>
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-antrun-plugin</artifactId>
+            </plugin>
             <plugin>
                 <groupId>hu.blackbelt.judo.meta</groupId>
                 <artifactId>judo-ui-generator-maven-plugin</artifactId>
