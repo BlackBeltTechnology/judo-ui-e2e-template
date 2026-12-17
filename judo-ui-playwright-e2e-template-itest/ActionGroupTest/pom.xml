@@ -20,5 +20,111 @@
 
     <modules>
         <module>action_group_test__god</module>
+        <module>action_group_test__god_unpinned</module>
     </modules>
+
+    <build>
+        <pluginManagement>
+            <plugins>
+                <!--
+                    Content check of the generated actor `playwright/README.md` (the module has no JUnit).
+                    Child modules opt in by declaring the plugin; `e2e-readme-expect-versions` selects the
+                    wording (true: node-version/pnpm-version are generator parameters, false: they are empty).
+                -->
+                <plugin>
+                    <groupId>org.apache.maven.plugins</groupId>
+                    <artifactId>maven-antrun-plugin</artifactId>
+                    <version>3.1.0</version>
+                    <executions>
+                        <execution>
+                            <id>verify-e2e-readme-needs-no-global-tooling</id>
+                            <phase>process-sources</phase>
+                            <goals>
+                                <goal>run</goal>
+                            </goals>
+                            <configuration>
+                                <target>
+                                    <property name="readme.file" value="${generation-target}/playwright/README.md"/>
+                                    <fail message="Generated e2e README is missing: ${generation-target}/playwright/README.md">
+                                        <condition>
+                                            <not><available file="${generation-target}/playwright/README.md"/></not>
+                                        </condition>
+                                    </fail>
+                                    <loadfile property="readme.content" srcFile="${generation-target}/playwright/README.md"/>
+
+                                    <!-- no global NVM / Node / pnpm installation, no hard-coded Node version -->
+                                    <fail message="e2e README must not mention NVM / .nvmrc">
+                                        <condition>
+                                            <contains string="${readme.content}" substring="nvm" casesensitive="false"/>
+                                        </condition>
+                                    </fail>
+                                    <fail message="e2e README must not instruct a global package manager install (npm i -g)">
+                                        <condition>
+                                            <or>
+                                                <contains string="${readme.content}" substring="npm i -g"/>
+                                                <contains string="${readme.content}" substring="npm install -g"/>
+                                                <contains string="${readme.content}" substring="npm install --global"/>
+                                            </or>
+                                        </condition>
+                                    </fail>
+                                    <fail message="e2e README must not hard-code a Node version (18.15.0)">
+                                        <condition>
+                                            <contains string="${readme.content}" substring="18.15.0"/>
+                                        </condition>
+                                    </fail>
+
+                                    <!-- commands run through the project's pnpm wrapper -->
+                                    <fail message="e2e README must run Playwright via 'pnpmw exec playwright test'">
+                                        <condition>
+                                            <not><contains string="${readme.content}" substring="pnpmw exec playwright test"/></not>
+                                        </condition>
+                                    </fail>
+                                    <fail message="e2e README must run the UI mode via 'pnpmw exec playwright test --ui'">
+                                        <condition>
+                                            <not><contains string="${readme.content}" substring="pnpmw exec playwright test --ui"/></not>
+                                        </condition>
+                                    </fail>
+
+                                    <!-- the heading tracks the model and actor -->
+                                    <fail message="e2e README heading must be '# ${model-name} - ${actor-name}'">
+                                        <condition>
+                                            <not><contains string="${readme.content}" substring="# ${model-name} - ${actor-name}"/></not>
+                                        </condition>
+                                    </fail>
+
+                                    <!-- versions: named when the generator parameters are set, wording without versions otherwise -->
+                                    <fail message="e2e README must name Node ${node-version} and pnpm ${pnpm-version} for other setups">
+                                        <condition>
+                                            <and>
+                                                <istrue value="${e2e-readme-expect-versions}"/>
+                                                <not>
+                                                    <and>
+                                                        <contains string="${readme.content}" substring="Node ${node-version}"/>
+                                                        <contains string="${readme.content}" substring="pnpm ${pnpm-version}"/>
+                                                    </and>
+                                                </not>
+                                            </and>
+                                        </condition>
+                                    </fail>
+                                    <fail message="e2e README must not contain any version number when node-version/pnpm-version are empty">
+                                        <condition>
+                                            <and>
+                                                <isfalse value="${e2e-readme-expect-versions}"/>
+                                                <matches pattern="[0-9]+\.[0-9]+\.[0-9]+" string="${readme.content}"/>
+                                            </and>
+                                        </condition>
+                                    </fail>
+                                    <fail message="e2e README contains an unresolved template expression">
+                                        <condition>
+                                            <contains string="${readme.content}" substring="{{"/>
+                                        </condition>
+                                    </fail>
+                                </target>
+                            </configuration>
+                        </execution>
+                    </executions>
+                </plugin>
+            </plugins>
+        </pluginManagement>
+    </build>
 </project>

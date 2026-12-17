@@ -1,0 +1,7 @@
+# `judo-ui-playwright-e2e-template-itest/ActionGroupTest` — itest sub-module: generates the Playwright project from `model/ActionGroupTest-ui.model` and checks the output
+
+| File | Purpose |
+|---|---|
+| `action_group_test__god/pom.xml` | Actor `God` generation (`judo-ui-generator-maven-plugin`, type `playwright-e2e`) into `target/`, then `pnpm install`. `node-version`/`pnpm-version` inherited from the itest parent reach the templates as `nodeVersion`/`pnpmVersion`. `e2e-readme-expect-versions=true`, declares `maven-antrun-plugin` (README check). See change: project-local-toolchain. |
+| `action_group_test__god_unpinned/pom.xml` | Same generation with empty `node-version`/`pnpm-version` overrides (README wording without versions). `e2e-readme-expect-versions=false`; inherited `install node and pnpm` execution bound to `none`; no `pnpm install`. See change: project-local-toolchain. |
+| `pom.xml` | Aggregator, modules `action_group_test__god` and `action_group_test__god_unpinned`. `pluginManagement` holds the `maven-antrun-plugin` execution `verify-e2e-readme-needs-no-global-tooling` (`process-sources`): fails on `nvm`, `npm i -g`, `18.15.0`, missing `pnpmw exec playwright test[ --ui]`, wrong `# <model> - <actor>` heading, unresolved `{{`; versions required (`Node <v>`, `pnpm <v>`) or forbidden (any `x.y.z`) per `e2e-readme-expect-versions`. Children opt in by declaring the plugin. See change: project-local-toolchain. |
