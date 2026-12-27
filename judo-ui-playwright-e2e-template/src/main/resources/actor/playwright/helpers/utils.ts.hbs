@@ -138,21 +138,35 @@ export async function assertCellContent(tableHelper: TableHelper, page: Page, ro
 
 
 // Primitive fields
+
+// Only the inputs: the label also matches column menu buttons ("<label> column menu") and date picker groups.
+export function getInputByLabel(s: Page | Locator, label: ElementNameType): Locator {
+    return s.getByLabel(label).and(s.locator('input, textarea'));
+}
+
 export async function fillPrimitiveField( s: Page | Locator, label: ElementNameType, value: string, hasModeledFilter?: boolean, backCheck=true) {
     let locator
     if(hasModeledFilter) {
-        locator = s.getByLabel(label).nth(1);
+        locator = getInputByLabel(s, label).nth(1);
     } else {
-        locator = s.getByLabel(label);
+        locator = getInputByLabel(s, label);
     }
     await locator.waitFor({ state: 'visible'});
-    await locator.click();
-    await locator.fill(value);
+    if (await locator.getAttribute('aria-hidden') === 'true') {
+        // date picker: the input only mirrors the month, day, year... sections, which take the digits one after the other
+        await locator.locator('..').getByRole('spinbutton').first().click();
+        await locator.page().keyboard.type(value.replace(/\D/g, ''), { delay: 20 });
+    } else {
+        await locator.click();
+        await locator.fill(value);
+        // text fields store their value after 200 ms (debounceInputs); a change elsewhere in the form before that drops it
+        await locator.page().waitForTimeout(300);
+    }
     backCheck && await expect(locator).toHaveValue(value);
 }
 
 export async function clearPrimitiveField( s: Page | Locator, label: ElementNameType, value: string, backCheck=true) {
-    let locator = s.getByLabel(label);
+    let locator = getInputByLabel(s, label);
     await locator.waitFor({ state: 'visible'});
     await locator.selectText();
     await locator.clear();
@@ -170,9 +184,9 @@ export async function fillPrimitiveCheckBox( s: Page | Locator, name: ElementNam
 
 export async function checkPrimitiveFieldHasValue( s: Page | Locator, label: ElementNameType, value: string, hasModeledFilter?: boolean) {
     if (hasModeledFilter) {
-        await expect(s.getByLabel(label).nth(1)).toHaveValue(value);
+        await expect(getInputByLabel(s, label).nth(1)).toHaveValue(value);
     } else {
-        await expect(s.getByLabel(label)).toHaveValue(value);
+        await expect(getInputByLabel(s, label)).toHaveValue(value);
     }
 }
 
