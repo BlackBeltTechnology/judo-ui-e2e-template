@@ -16,8 +16,7 @@ judo-ui-e2e-template/                          # Root (Maven reactor parent)
 │   │   ├── release.yml
 │   │   ├── sync-labels.yml
 │   │   ├── delete-old-draft-releases.yml
-│   │   ├── jira-description-to-pr.yml
-│   │   └── build-dependabot.yml
+│   │   └── jira-description-to-pr.yml
 │   ├── ISSUE_TEMPLATE/                         # Bug, feature, documentation templates
 │   ├── CIFLOW.adoc                             # CI flow documentation
 │   └── *.png                                   # CI flow diagrams
