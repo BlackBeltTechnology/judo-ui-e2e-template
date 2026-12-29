@@ -38,7 +38,7 @@
         <log4j.configuration>log4j.properties</log4j.configuration>
         <ecore-xmi-version>2.2.3</ecore-xmi-version>
         <spring-expression-version>5.0.0.RELEASE</spring-expression-version>
-        <lombok-version>1.18.34</lombok-version>
+        <lombok-version>1.18.48</lombok-version>
         <frontend-maven-plugin-version>1.12.1</frontend-maven-plugin-version>
 
         <node-version>18.14.2</node-version>
@@ -60,7 +60,7 @@
         <sonar.java.coveragePlugin>jacoco</sonar.java.coveragePlugin>
         <sonar.language>java</sonar.language>
         <sonar.java.source>${maven.compiler.source}</sonar.java.source>
-        <jacoco.version>0.8.12</jacoco.version>
+        <jacoco.version>0.8.16</jacoco.version>
 
         <!-- Disable javadoc errors -->
         <doclint>none</doclint>
@@ -102,6 +102,7 @@
                     <artifactId>maven-compiler-plugin</artifactId>
                     <version>3.10.1</version>
                     <configuration>
+                        <proc>full</proc>
                         <source>${maven.compiler.source}</source>
                         <target>${maven.compiler.target}</target>
                     </configuration>
