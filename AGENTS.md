@@ -89,7 +89,7 @@ The root `pom.xml` declares three modules, built in the declared order.
 - **Handlebars** — template engine for the generated TypeScript project
 - **Eclipse EMF / XMI** (`ecore-xmi` 2.2.3) — reads JUDO UI models
 - **Spring Expression Language** 5.0.0 — path expressions in the generator manifest
-- **Lombok** 1.18.34 · **Apache Felix `maven-bundle-plugin`** 5.1.2 — OSGi packaging
+- **Lombok** 1.18.48 · **Apache Felix `maven-bundle-plugin`** 5.1.2 — OSGi packaging
 - **Playwright** — the generated E2E test framework (TypeScript)
 
 **JUDO ecosystem dependencies**
@@ -101,7 +101,7 @@ The root `pom.xml` declares three modules, built in the declared order.
 
 **Build & quality**
 
-- Maven 3.8.6 (via wrapper) · Surefire 3.5.1 · JaCoCo 0.8.12 · SonarQube
+- Maven 3.8.6 (via wrapper) · Surefire 3.5.1 · JaCoCo 0.8.16 · SonarQube
 - `frontend-maven-plugin` 1.12.1 — installs Node.js 18.14.2 and pnpm 8.3.1 for the itest module
 - `flatten-maven-plugin` — CI-friendly `${revision}` resolution
 
