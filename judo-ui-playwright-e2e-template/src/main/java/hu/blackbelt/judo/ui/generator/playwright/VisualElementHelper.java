@@ -39,6 +39,25 @@ public class VisualElementHelper {
     public static final String NAME_SPLITTER = "::";
 
     /**
+     * Hierarchical {@code data-testid} id builders. These mirror the React template's
+     * {@code src/utilities/transfer-id.ts} helpers ({@code buildFieldTestId} /
+     * {@code buildTableTestId}) so the generated catalogue's ids are byte-identical to the
+     * DOM {@code data-testid} attributes. Field-level nodes are prefixed {@code field::},
+     * tables {@code table::}, and role suffixes are joined with {@code ::}.
+     */
+    private static String fieldId(String xmiId) {
+        return "field::" + xmiId;
+    }
+
+    private static String fieldId(String xmiId, String role) {
+        return "field::" + xmiId + "::" + role;
+    }
+
+    private static String tableTestId(String xmiId) {
+        return "table::" + xmiId;
+    }
+
+    /**
      * Represents a node in the VisualElement hierarchy, preserving the tree structure.
      * The 'element' in this node is guaranteed to be non-null.
      */
@@ -47,6 +66,8 @@ public class VisualElementHelper {
         private final List<VisualElementNode> children = new ArrayList<>();
         private String category;
         private boolean tabElement;
+        /** The XMI ID of the outer Tab model element (set on TabController-derived branch nodes); used for the -tab DOM testid suffix. Null for non-tab nodes. */
+        private String tabXmiId;
 
         public VisualElementNode(VisualElement element) {
             this(element, null);
@@ -90,6 +111,14 @@ public class VisualElementHelper {
 
         public void setTabElement(boolean tabElement) {
             this.tabElement = tabElement;
+        }
+
+        public String getTabXmiId() {
+            return tabXmiId;
+        }
+
+        public void setTabXmiId(String tabXmiId) {
+            this.tabXmiId = tabXmiId;
         }
 
         @Override
@@ -140,8 +169,13 @@ public class VisualElementHelper {
                 VisualElement tabElement = tab.getElement();
                 if (tabElement != null) {
                     List<VisualElementNode> nodes = buildVisualElementTree(tabElement, null);
+                    String tabId = getXMIID(tab);
                     for (VisualElementNode node : nodes) {
                         node.setTabElement(true);
+                        // F4 fix: the -tab DOM suffix is interpolated from the outer Tab element's XMI ID
+                        // (matching ModeledTabs.tsx.hbs's c.id, sourced from getXMIID(tab) in tabcontroller.hbs:25),
+                        // NOT from the inner VisualElement's XMI ID which the rest of the node uses for _id.
+                        node.setTabXmiId(tabId);
                     }
                     children.addAll(nodes);
                 }
@@ -206,7 +240,8 @@ public class VisualElementHelper {
 
         StringBuilder sb = new StringBuilder();
         sb.append("export const ").append(rootName).append(" = {\n");
-        sb.append("  _id: \"").append(rootId).append("\",\n");
+        // Root node is a PageContainer -> field:: prefix (never a Table).
+        sb.append("  _id: \"").append(fieldId(rootId)).append("\",\n");
         sb.append("  _label: \"").append(rootLabel).append("\",\n");
 
         String content = generateTsChildren(rootNode, "  ");
@@ -236,9 +271,33 @@ public class VisualElementHelper {
         }
 
         // Render untagged children (same as original behavior)
+        String parentId = getXMIID(node.getElement());
         Set<String> untaggedDuplicates = duplicatedNamesInList(untagged);
         for (VisualElementNode child : untagged) {
-            sb.append(renderChildNode(child, untaggedDuplicates, indent));
+            sb.append(renderChildNode(child, untaggedDuplicates, indent, parentId));
+        }
+
+        // JNG-6391: synthetic editActions sub-object on every Table branch node.
+        // The React template renders inline-edit Edit/Save/Cancel buttons with
+        //   data-testid = `table::<tableXmiId>::row::<resolveTransferId(row)>::button::{edit|save|cancel}`
+        // (table-row-actions.tsx.hbs uses `${buildRowTestId(id, row)}::button::${a.testId}`,
+        //  and Eager/LazyTable set the built-in actions' testId to edit/save/cancel).
+        // The row id is only known at runtime, so the catalogue exposes composable
+        // idPrefix + idSuffix parts; spec authors build the full id as
+        //   editActions.edit.idPrefix + resolveTransferId(row) + editActions.edit.idSuffix.
+        if (node.getElement() instanceof Table) {
+            String rowPrefix = tableTestId(getXMIID(node.getElement())) + "::row::";
+            sb.append(indent).append("editActions: {\n");
+            sb.append(indent).append("  edit:   { idPrefix: \"").append(rowPrefix).append("\", idSuffix: \"::button::edit\",   label: \"Edit\" },\n");
+            sb.append(indent).append("  save:   { idPrefix: \"").append(rowPrefix).append("\", idSuffix: \"::button::save\",   label: \"Save\" },\n");
+            sb.append(indent).append("  cancel: { idPrefix: \"").append(rowPrefix).append("\", idSuffix: \"::button::cancel\", label: \"Undo / Cancel\" }\n");
+            sb.append(indent).append("},\n");
+            // NOTE: the legacy selectActions (-select-row-/-select-all) and fieldActions
+            // (-inline-create/-open-selector/-clear-all) synthetic blocks were removed here:
+            // the React DOM no longer renders those testids (row selection uses MUI's built-in
+            // checkboxSelection; inline relation-field actions now live on the relation-field
+            // widget node as field::<id>::button::{create,selector,clear-all}). Confirmed absent
+            // from both the DOM and the runtime spec (dataid-template-runtime.pdf §3).
         }
 
         // Render categorized groups as wrapper sub-objects
@@ -254,7 +313,7 @@ public class VisualElementHelper {
             Set<String> groupDuplicates = duplicatedNamesInList(group);
             StringBuilder groupContent = new StringBuilder();
             for (VisualElementNode child : group) {
-                groupContent.append(renderChildNode(child, groupDuplicates, indent + "  "));
+                groupContent.append(renderChildNode(child, groupDuplicates, indent + "  ", parentId));
             }
             String groupStr = groupContent.toString();
             if (groupStr.endsWith(",\n")) {
@@ -267,7 +326,7 @@ public class VisualElementHelper {
         return sb.toString();
     }
 
-    private static String renderChildNode(VisualElementNode child, Set<String> duplicateNames, String indent) {
+    private static String renderChildNode(VisualElementNode child, Set<String> duplicateNames, String indent, String parentId) {
         StringBuilder sb = new StringBuilder();
         VisualElement ve = child.getElement();
 
@@ -278,33 +337,50 @@ public class VisualElementHelper {
 
         String id = getXMIID(ve);
         String label = ve.getLabel() != null ? ve.getLabel().replace("\"", "\\\"") : "";
-        boolean isLeaf = child.getChildren().isEmpty();
+        // F11: Tables are always emitted as branch nodes so the synthetic `editActions`
+        // sub-object (added in generateTsChildren) has a valid `_id`/`_label` parent shape
+        // to live under, even when the Table has no real columns/filters/actions children.
+        boolean isLeaf = child.getChildren().isEmpty() && !(ve instanceof Table);
 
         sb.append(indent).append(name).append(": {\n");
 
         if (isLeaf) {
-            sb.append(indent).append("  id: \"").append(id).append("\",\n");
+            // Leaf nodes are field-level -> field:: prefix (Tables are never leaves).
+            sb.append(indent).append("  id: \"").append(fieldId(id)).append("\",\n");
             if (ve instanceof BinaryTypeInput) {
                 sb.append(indent).append("  label: \"").append(label).append("\",\n");
-                sb.append(indent).append("  download: \"").append(id).append("-download\",\n");
-                sb.append(indent).append("  upload: \"").append(id).append("-upload\",\n");
-                sb.append(indent).append("  view: \"").append(id).append("-view\",\n");
-                sb.append(indent).append("  remove: \"").append(id).append("-remove\"\n");
+                sb.append(indent).append("  download: \"").append(fieldId(id, "button::download")).append("\",\n");
+                sb.append(indent).append("  upload: \"").append(fieldId(id, "button::upload")).append("\",\n");
+                sb.append(indent).append("  view: \"").append(fieldId(id, "button::view")).append("\",\n");
+                sb.append(indent).append("  remove: \"").append(fieldId(id, "button::remove")).append("\"\n");
             } else if (ve instanceof Filter) {
+                // NOTE: the filter dialog testids (dialogTitle/actionApply/...) are rendered
+                // in the DOM off the filter *toolbar-button* id, not this Filter *definition*
+                // id, and the per-row operator/value controls use runtime-composed ids. The
+                // catalogue keeps them on this node (reformatted to the hierarchical scheme)
+                // for helper compatibility; re-basing onto the filter-action button is a
+                // separate follow-up. See dataid-template-runtime.pdf (filters are out of the
+                // §3 unified scheme).
                 sb.append(indent).append("  label: \"").append(label).append("\",\n");
-                sb.append(indent).append("  dialogTitle: \"").append(id).append("-dialog-title\",\n");
-                sb.append(indent).append("  actionCancel: \"").append(id).append("-action-cancel\",\n");
-                sb.append(indent).append("  actionClearAll: \"").append(id).append("-action-clear-all\",\n");
-                sb.append(indent).append("  actionApply: \"").append(id).append("-action-apply\",\n");
-                sb.append(indent).append("  close: \"").append(id).append("-close\"\n");
+                sb.append(indent).append("  dialogTitle: \"").append(fieldId(id, "dialog-title")).append("\",\n");
+                sb.append(indent).append("  actionCancel: \"").append(fieldId(id, "button::cancel")).append("\",\n");
+                sb.append(indent).append("  actionClearAll: \"").append(fieldId(id, "button::clear-all")).append("\",\n");
+                sb.append(indent).append("  actionApply: \"").append(fieldId(id, "button::apply")).append("\",\n");
+                sb.append(indent).append("  close: \"").append(fieldId(id, "button::close")).append("\",\n");
+                sb.append(indent).append("  addNewFilter: \"").append(fieldId(id, "button::add-new-filter")).append("\"\n");
             } else {
                 sb.append(indent).append("  label: \"").append(label).append("\"\n");
             }
         } else {
-            sb.append(indent).append("  _id: \"").append(id).append("\",\n");
+            // Branch nodes: tables get table:: prefix, everything else field::.
+            String branchId = (ve instanceof Table) ? tableTestId(id) : fieldId(id);
+            sb.append(indent).append("  _id: \"").append(branchId).append("\",\n");
             sb.append(indent).append("  _label: \"").append(label).append("\",\n");
             if (child.isTabElement()) {
-                sb.append(indent).append("  tab: \"").append(id).append("-tab\",\n");
+                // Tab DOM testid is `field::<tabControllerXmiId>::tab::<tabXmiId>` — the base is
+                // the parent TabController's id (ModeledTabs `id` prop = getXMIID(tabController)),
+                // and the role suffix carries the outer Tab element's XMI ID.
+                sb.append(indent).append("  tab: \"").append(fieldId(parentId, "tab::" + child.getTabXmiId())).append("\",\n");
             }
             String nestedContent = generateTsChildren(child, indent + "  ");
             // Remove trailing comma from the nested content before appending.
@@ -331,6 +407,164 @@ public class VisualElementHelper {
         return application.getPageContainers().stream()
                 .sorted(Comparator.comparing(VisualElement::getFQName))
                 .collect(Collectors.toList());
+    }
+
+    /**
+     * Returns the {@code export const PlatformTestIds = { ... };} TypeScript block exposing
+     * platform-fixed (model-independent) {@code data-testid} string literals emitted by
+     * {@code judo-ui-react-template} on app-global singleton components.
+     *
+     * <p>The block is appended to every generated {@code VisualElementIds.ts}. It is a pure
+     * constant — same content for every actor — and takes no model parameter.
+     *
+     * <p>The source-of-truth mapping (leaf path ↔ DOM testid ↔ React template .hbs file) is
+     * documented in the {@code platform-constant-testids} capability spec.
+     */
+    public static String getPlatformTestIdsExport() {
+        return PLATFORM_TEST_IDS_EXPORT;
+    }
+
+    private static final String PLATFORM_TEST_IDS_EXPORT = """
+            export const PlatformTestIds = {
+              confirmDialog: {
+                deleteAction: {
+                  confirm:     { id: "delete-action-action-confirm" },
+                  cancel:      { id: "delete-action-action-cancel" },
+                  dialogTitle: { id: "delete-action-dialog-title" },
+                },
+                rowDeleteAction: {
+                  confirm:     { id: "row-delete-action-action-confirm" },
+                  cancel:      { id: "row-delete-action-action-cancel" },
+                  dialogTitle: { id: "row-delete-action-dialog-title" },
+                },
+                scrollDialogDescription: { id: "scroll-dialog-description" },
+              },
+              bulkOpDialog: {
+                execute:  { id: "use-crud-dialog-execute" },
+                close:    { id: "use-crud-dialog-close" },
+                closeTop: { id: "use-crud-dialog-close-top" },
+              },
+              operationFaultDialog: {
+                title:   { id: "fault-dialog-title" },
+                content: { id: "fault-dialog-content" },
+                close:   { id: "close-fault-dialog" },
+              },
+              applicationSelectorDialog: {
+                close:  { id: "application-changer-close" },
+                submit: { id: "application-changer-submit" },
+              },
+              applicationChrome: {
+                breadcrumb:      { id: "application-breadcrumb" },
+                pageHeaderTitle: { id: "application-page-header-title" },
+                profile:         { id: "profile" },
+                submenu:         { id: "submenu" },
+              },
+              splitButtonMenu: { id: "split-button-menu" },
+              filterDialog: {
+                operators: {
+                  equal:          { id: "filter-operator-equal" },
+                  notEqual:       { id: "filter-operator-not-equal" },
+                  lessThan:       { id: "filter-operator-less-than" },
+                  lessOrEqual:    { id: "filter-operator-less-or-equal" },
+                  greaterThan:    { id: "filter-operator-greater-than" },
+                  greaterOrEqual: { id: "filter-operator-greater-or-equal" },
+                  like:           { id: "filter-operator-like" },
+                  isEmpty:        { id: "filter-operator-is-empty" },
+                  isNotEmpty:     { id: "filter-operator-is-not-empty" },
+                  equals:         { id: "filter-operator-equals" },
+                  notEquals:      { id: "filter-operator-not-equals" },
+                },
+              },
+              inlineBinaryPreviewDialog: {
+                closeTop: { id: "close-inline-binary-dialog-top-button" },
+                close:    { id: "close-inline-binary-dialog-button" },
+              },
+            };
+            """;
+
+    /**
+     * Returns the {@code export const Sidebar = { navItems: { ... } };} TypeScript block exposing
+     * every page-navigation item ({@code NavigationItem.getTarget() != null}) in the application's
+     * NavigationController. Recursive over nested group items.
+     *
+     * <p>Companion of the DOM-side change in {@code judo-ui-react-template/openspec/changes/testid-sidebar-and-actor-menu/}
+     * which emits {@code data-testid={item.id}} on every {@code <ListItemButton>} in
+     * {@code NavItem.tsx.hbs:97,139}. The {@code item.id} prop is sourced from
+     * {@code menu-items-recurse.fragment.hbs:2} as {@code createId item} (cleaned XMI ID).
+     */
+    public static String getSidebarNavItemsExport(Application application) {
+        return buildNavExport(application, "Sidebar", "navItems",
+                item -> item.getTarget() != null,
+                item -> item.getTarget().getName());
+    }
+
+    /**
+     * Returns the {@code export const ActorMenu = { operations: { ... } };} TypeScript block exposing
+     * every operation-invoking navigation item ({@code NavigationItem.getActionDefinition() != null})
+     * in the application's NavigationController. Recursive over nested group items.
+     *
+     * <p>Companion of the same DOM-side change as {@link #getSidebarNavItemsExport(Application)};
+     * both nav-page and operation items render via the same {@code <ListItemButton>}, distinguished
+     * only by which model property is set.
+     */
+    public static String getActorMenuOperationsExport(Application application) {
+        return buildNavExport(application, "ActorMenu", "operations",
+                item -> item.getActionDefinition() != null,
+                item -> item.getActionDefinition().getName());
+    }
+
+    private static String buildNavExport(Application application, String topLevelName, String subKey,
+                                         java.util.function.Predicate<NavigationItem> filter,
+                                         java.util.function.Function<NavigationItem, String> keySource) {
+        StringBuilder sb = new StringBuilder();
+        sb.append("export const ").append(topLevelName).append(" = {\n");
+        sb.append("  ").append(subKey).append(": {\n");
+        if (application != null && application.getNavigationController() != null) {
+            List<NavigationItem> flat = new ArrayList<>();
+            flattenNavItems(application.getNavigationController().getItems(), flat);
+            // Per-item naming: derive a stable JS-identifier-safe key from `keySource(item)`,
+            // disambiguating collisions with numeric suffixes (mirrors the duplicatedNamesInList
+            // pattern used elsewhere in this class).
+            Set<String> usedKeys = new HashSet<>();
+            for (NavigationItem item : flat) {
+                if (filter.test(item)) {
+                    String baseKey = navItemKey(keySource.apply(item));
+                    String key = baseKey;
+                    int suffix = 2;
+                    while (!usedKeys.add(key)) {
+                        key = baseKey + suffix++;
+                    }
+                    // Nav items render `data-testid={buildFieldTestId(item.id)}` on their
+                    // <ListItemButton> (NavItem.tsx.hbs), where item.id = createId(item) =
+                    // getXMIID with '@' stripped. Match that exactly: field::<createId>.
+                    String id = fieldId(getXMIID(item).replaceAll("@", ""));
+                    String label = item.getLabel() != null ? item.getLabel().replace("\"", "\\\"") : "";
+                    sb.append("    ").append(key).append(": { id: \"").append(id).append("\", label: \"").append(label).append("\" },\n");
+                }
+            }
+        }
+        sb.append("  },\n");
+        sb.append("};\n");
+        return sb.toString();
+    }
+
+    private static void flattenNavItems(List<NavigationItem> items, List<NavigationItem> out) {
+        if (items == null) return;
+        for (NavigationItem item : items) {
+            out.add(item);
+            flattenNavItems(item.getItems(), out);
+        }
+    }
+
+    /**
+     * Convert a possibly-FQ name like {@code "God::Galaxies::AccessTablePage"} into a camelCase
+     * JS-identifier-safe key like {@code "accessTablePage"}. Falls back to {@code "navItem"}
+     * when the source string is null/empty (callers add a numeric suffix for collisions).
+     */
+    private static String navItemKey(String name) {
+        if (name == null || name.isEmpty()) return "navItem";
+        String[] parts = name.split(NAME_SPLITTER);
+        return firstToLowerCase(StringUtils.capitalize(parts[parts.length - 1]));
     }
 
     public static String getXMIID(EObject element) {
