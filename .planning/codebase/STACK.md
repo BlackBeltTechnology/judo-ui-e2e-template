@@ -20,7 +20,7 @@
 | `judo-generator-commons` | 1.0.0.* (develop) | Generator infrastructure, `@TemplateHelper` annotation, `StringHelper` |
 | `judo-ui-typescript-rest-commons` | 1.0.0.* (develop) | Shared TypeScript/REST utilities (e.g., `UiCommonsHelper.restParamName`) |
 | `judo-ui-react` | 1.0.0.* (develop) | React template utilities (e.g., `UiTableHelper`) |
-| Lombok | 1.18.34 | `@Log` annotation for logging |
+| Lombok | 1.18.48 | `@Log` annotation for logging |
 | Spring Expression | 5.0.0.RELEASE | SpEL for template path expressions |
 | Eclipse EMF (ecore-xmi) | 2.2.3 | XMI resource handling, `getXMIID()` for element IDs |
 | Logback | 1.5.12 | Logging (provided scope) |
