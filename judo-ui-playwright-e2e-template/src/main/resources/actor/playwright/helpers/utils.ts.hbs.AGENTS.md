@@ -40,6 +40,8 @@ class against `mdi mdi-check-circle JUDO-mdi-icon true` / `mdi-close-circle ... 
 `checkPrimitiveFieldHasValue`, `fillEnumCombobox`, `checkEnumCombobox`, `checkEnumComboboxOptions`,
 `checkCheckboxPrimitiveCheckBoxHasValue`. `hasModeledFilter: true` switches to `.nth(1)` because a
 modelled filter renders a second control with the same label.
+`getInputByLabel` keeps only `input, textarea` of a label match (column menu buttons and picker groups share the label).
+Date picker value typed into its sections. Fill waits 300 ms: `DebouncedTextField` drops pending text on re-render. See change: JNG-6368.
 
 **Single relations** — `fillSingleRelationElement`, `unsetSingleRelationElement`,
 `createSingleRelationElement`, `openSingleRelationElementCreate`,
